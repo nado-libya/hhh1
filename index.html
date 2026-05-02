@@ -1,0 +1,1870 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مطعم شهرزاد | Shahrazad Restaurant</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf4ff', 100: '#fae8ff', 200: '#f5d0fe', 300: '#f0abfc',
+                            400: '#e879f9', 500: '#d946ef', 600: '#c026d3', 700: '#a21caf',
+                            800: '#86198f', 900: '#701a75', 950: '#4a044e',
+                        },
+                        dark: { 900: '#0f172a', 800: '#1e293b', 700: '#334155' }
+                    },
+                    fontFamily: {
+                        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+                        serif: ['Georgia', 'Cambria', 'Times New Roman', 'Times', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap');
+        body { font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; background-color: #f8fafc; scroll-behavior: smooth; }
+        .font-serif { font-family: 'Georgia', serif; }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .drawer-open { transform: translateX(0) !important; }
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass { background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.2); }
+        .glass-dark { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); }
+
+        /* Print Styles */
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; margin: 0; padding: 20px; background: white; color: black; font-family: 'Tajawal', sans-serif; }
+            .pos-receipt { width: 80mm !important; padding: 0 !important; font-family: monospace !important; margin: 0 auto; direction: rtl;}
+            .no-print { display: none !important; }
+            .print-break { page-break-before: always; }
+        }
+        
+        .hero-pattern { background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 20px 20px; }
+    </style>
+</head>
+<body class="text-slate-800 overflow-x-hidden selection:bg-brand-500 selection:text-white">
+
+    <!-- Print Area -->
+    <div id="print-area" class="hidden print:block" dir="rtl"></div>
+
+    <!-- Loading Screen (Made extremely fast and smooth) -->
+    <div id="loading-screen" class="fixed inset-0 bg-white z-[999] flex flex-col items-center justify-center transition-opacity duration-300 print:hidden">
+        <div class="relative w-20 h-20 mb-4">
+            <div class="absolute inset-0 border-4 border-brand-200 rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-brand-600 rounded-full border-t-transparent animate-spin"></div>
+            <div class="absolute inset-0 flex items-center justify-center"><i data-lucide="utensils" class="w-6 h-6 text-brand-600"></i></div>
+        </div>
+        <h1 class="text-2xl font-bold font-serif text-slate-900 tracking-tight">شهرزاد</h1>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[1000] flex flex-col gap-2 w-[90%] max-w-md pointer-events-none print:hidden"></div>
+
+    <!-- Audio Element -->
+    <audio id="notify-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+
+    <!-- APP WRAPPER -->
+    <div id="app-container" class="hidden h-screen w-full print:hidden">
+
+        <!-- ======================================================= -->
+        <!-- 1. STOREFRONT (CUSTOMER EXPERIENCE)                     -->
+        <!-- ======================================================= -->
+        <div id="view-storefront" class="min-h-screen pb-24 overflow-y-auto w-full relative bg-slate-50">
+            
+            <div id="store-closed-banner" class="hidden bg-rose-600 text-white py-2.5 text-center text-sm font-bold shadow-md z-50 relative">
+                <i data-lucide="store" class="w-4 h-4 inline-block align-middle ml-1"></i> نعتذر، المطعم مغلق حالياً ولا نستقبل طلبات.
+            </div>
+
+            <!-- Navbar -->
+            <header class="glass sticky top-0 z-40 transition-all shadow-sm">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+                    <div class="flex items-center gap-3 cursor-pointer group" onclick="app.navigate('storefront')">
+                        <div id="nav-logo-container" class="w-12 h-12 bg-gradient-to-br from-brand-600 to-brand-800 rounded-2xl shadow-lg flex items-center justify-center overflow-hidden transform group-hover:rotate-3 transition">
+                            <i data-lucide="utensils-crossed" class="w-6 h-6 text-white"></i>
+                        </div>
+                        <div>
+                            <span id="store-nav-title" class="block text-2xl font-bold font-serif text-slate-900 leading-none">مطعم شهرزاد</span>
+                            <span class="text-[10px] font-bold text-brand-600 uppercase tracking-widest">أصالة المذاق</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 sm:gap-4">
+                        <button onclick="app.ui.storefront.toggleTracking()" class="hidden md:flex text-sm font-bold text-slate-600 hover:text-brand-600 items-center gap-2 bg-white border border-slate-200 hover:border-brand-200 px-5 py-2.5 rounded-full transition shadow-sm">
+                            <i data-lucide="search" class="w-4 h-4"></i> تتبع طلبي
+                        </button>
+                        <button onclick="app.ui.cart.toggle(true)" class="relative bg-brand-50 border border-brand-100 p-3 rounded-full text-brand-700 hover:bg-brand-100 transition shadow-sm group">
+                            <i data-lucide="shopping-cart" class="w-6 h-6 group-hover:scale-110 transition"></i>
+                            <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[11px] font-black w-6 h-6 flex items-center justify-center rounded-full border-2 border-white shadow-sm hidden">0</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tracking Widget -->
+            <div id="tracking-widget" class="hidden absolute top-24 left-4 right-4 sm:left-auto sm:right-8 sm:w-96 bg-white p-6 rounded-3xl shadow-2xl border border-slate-100 z-50 fade-in">
+                <div class="flex justify-between items-center mb-4">
+                    <h4 class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="map-pin" class="w-5 h-5 text-brand-600"></i> تتبع حالة الطلب</h4>
+                    <button onclick="app.ui.storefront.toggleTracking()" class="p-2 bg-slate-50 hover:bg-slate-100 rounded-full text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="track-order-id" placeholder="رقم الطلب (مثال: SHZ-1234)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition font-mono" dir="ltr">
+                    <button onclick="app.trackOrder()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-3 rounded-xl text-sm font-bold transition shadow-md">بحث</button>
+                </div>
+                <div id="tracking-result" class="mt-4 hidden border-t border-slate-100 pt-4"></div>
+            </div>
+
+            <!-- Ultimate Hero Section (Updated Background) -->
+            <div class="relative bg-dark-900 min-h-[60vh] flex items-center overflow-hidden">
+                <div class="absolute inset-0">
+                    <img id="store-hero-bg" src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=2070&auto=format&fit=crop" class="w-full h-full object-cover opacity-50 mix-blend-overlay" alt="Restaurant Background">
+                    <div class="absolute inset-0 bg-gradient-to-t from-dark-900 via-dark-900/60 to-transparent"></div>
+                    <div class="absolute inset-0 hero-pattern"></div>
+                </div>
+                
+                <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col items-center text-center py-20">
+                    <div id="store-hero-status" class="glass-dark inline-flex px-6 py-2.5 rounded-full text-emerald-400 text-sm font-bold items-center gap-2 mb-8 shadow-2xl">
+                        <span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span>
+                        نستقبل طلباتكم بكل حب
+                    </div>
+                    
+                    <h1 id="store-hero-title" class="text-6xl md:text-8xl font-bold text-white mb-6 font-serif tracking-tight drop-shadow-2xl">مطعم شهرزاد</h1>
+                    <p id="store-hero-desc" class="text-slate-300 max-w-2xl text-lg md:text-xl leading-relaxed mb-10 drop-shadow-md">حيث تلتقي المكونات الطازجة بالوصفات الأصيلة لنقدم لك تجربة طعام استثنائية لا تُنسى.</p>
+                    
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button onclick="document.getElementById('menu-section').scrollIntoView({behavior: 'smooth'})" class="bg-brand-600 hover:bg-brand-500 text-white px-8 py-4 rounded-2xl font-bold text-lg shadow-xl shadow-brand-600/30 flex items-center justify-center gap-2 transform hover:-translate-y-1 transition-all">
+                            <i data-lucide="shopping-bag" class="w-5 h-5"></i> تصفح المنيو واطلب
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Menu Filter Bar -->
+            <div id="menu-section" class="sticky top-20 bg-white/95 backdrop-blur-xl z-30 shadow-sm border-b border-slate-200">
+                <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row gap-4 items-center">
+                    <div class="relative w-full md:w-80 shrink-0 group">
+                        <i data-lucide="search" class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-brand-600 transition"></i>
+                        <input type="text" id="store-search" onkeyup="app.ui.storefront.handleSearch(this.value)" placeholder="ابحث عن وجبة، مكون، قسم..." class="w-full bg-slate-50 border border-slate-200 rounded-full pr-11 pl-4 py-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition shadow-inner">
+                    </div>
+                    <div id="category-list" class="flex overflow-x-auto hide-scrollbar gap-2 sm:gap-3 w-full scroll-smooth pb-1"></div>
+                </div>
+            </div>
+
+            <!-- Main Content Container -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
+                <!-- Highlights: Offers & Popular -->
+                <div id="highlights-container" class="space-y-12 fade-in">
+                    <!-- Offers -->
+                    <div id="offers-section" class="hidden relative">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-3xl font-bold text-slate-800 flex items-center gap-3"><span class="bg-rose-100 p-2 rounded-xl text-rose-600"><i data-lucide="flame" class="w-6 h-6"></i></span> عروض مميزة</h2>
+                        </div>
+                        <div id="offers-grid" class="flex overflow-x-auto hide-scrollbar gap-6 pb-6 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x"></div>
+                    </div>
+
+                    <!-- Popular -->
+                    <div id="popular-section" class="hidden relative">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-6 flex items-center gap-3"><span class="bg-amber-100 p-2 rounded-xl text-amber-600"><i data-lucide="star" class="w-6 h-6 fill-amber-500"></i></span> الأكثر مبيعاً</h2>
+                        <div id="popular-grid" class="flex overflow-x-auto hide-scrollbar gap-6 pb-6 -mx-4 px-4 sm:mx-0 sm:px-0 snap-x"></div>
+                    </div>
+                </div>
+
+                <!-- Main Menu Grid -->
+                <div class="fade-in">
+                    <h2 id="main-menu-title" class="text-3xl font-bold text-slate-800 mb-8 flex items-center gap-3">
+                        <span class="bg-brand-100 p-2 rounded-xl text-brand-600"><i data-lucide="book-open" class="w-6 h-6"></i></span> القائمة الكاملة
+                    </h2>
+                    <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8"></div>
+                </div>
+            </div>
+
+            <!-- Mobile Quick Actions -->
+            <button onclick="app.ui.storefront.toggleTracking()" class="md:hidden fixed bottom-6 left-6 bg-slate-900 text-white p-4 rounded-full shadow-2xl z-30 flex items-center justify-center hover:bg-slate-800 border-2 border-white">
+                <i data-lucide="map-pin" class="w-6 h-6"></i>
+            </button>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- 2. LOGIN GATEWAY                                        -->
+        <!-- ======================================================= -->
+        <div id="view-login" class="hidden min-h-screen bg-slate-900 flex flex-col items-center justify-center p-4 relative overflow-hidden">
+            <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=2070&auto=format&fit=crop')] opacity-10 bg-cover bg-center mix-blend-overlay"></div>
+            
+            <div class="w-full max-w-md bg-white/10 backdrop-blur-2xl rounded-3xl shadow-2xl p-8 border border-white/20 relative z-10 text-white">
+                <div class="text-center mb-8">
+                    <div class="inline-flex bg-white/20 p-4 rounded-2xl mb-4 backdrop-blur-md shadow-inner"><i data-lucide="shield-check" class="w-10 h-10 text-brand-300"></i></div>
+                    <h2 class="text-3xl font-bold font-serif mb-2">بوابة الإدارة</h2>
+                    <p class="text-slate-300 text-sm">تسجيل الدخول للموظفين والإدارة</p>
+                </div>
+
+                <form id="login-form" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5 ml-1">البريد الإلكتروني</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input required type="email" id="login-email" class="w-full pl-4 pr-12 py-3.5 rounded-xl border border-white/10 bg-black/20 focus:border-brand-400 focus:ring-1 focus:ring-brand-400 outline-none transition text-white" dir="ltr">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5 ml-1">كلمة المرور</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400"></i>
+                            <input required type="password" id="login-password" class="w-full pl-4 pr-12 py-3.5 rounded-xl border border-white/10 bg-black/20 focus:border-brand-400 focus:ring-1 focus:ring-brand-400 outline-none transition text-white" dir="ltr">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white py-4 rounded-xl font-bold text-lg flex justify-center items-center gap-2 transition shadow-[0_0_20px_rgba(217,70,239,0.3)] mt-2">
+                        تسجيل الدخول <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                </form>
+                <button onclick="app.navigate('storefront')" class="w-full mt-6 text-slate-400 hover:text-white text-sm font-bold transition flex items-center justify-center gap-2">
+                    العودة للمطعم
+                </button>
+            </div>
+        </div>
+
+        <!-- ======================================================= -->
+        <!-- 3. ADMIN / ERP DASHBOARD                                -->
+        <!-- ======================================================= -->
+        <div id="view-admin" class="hidden h-screen bg-slate-100 flex overflow-hidden font-sans">
+            
+            <!-- Sidebar (Desktop) -->
+            <aside class="w-72 bg-dark-900 text-slate-300 hidden lg:flex flex-col shadow-2xl z-20 flex-shrink-0 relative overflow-hidden">
+                <div class="absolute inset-0 hero-pattern opacity-10 pointer-events-none"></div>
+                
+                <div class="p-6 border-b border-white/10 relative z-10">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-700 rounded-xl flex items-center justify-center shadow-lg"><i data-lucide="utensils" class="text-white w-5 h-5"></i></div>
+                        <h1 class="text-xl font-bold text-white font-serif tracking-widest leading-tight">SHAHRAZAD<br><span class="text-brand-400 text-xs">ERP SYSTEM</span></h1>
+                    </div>
+                    
+                    <div class="bg-white/5 border border-white/10 p-4 rounded-2xl flex items-center gap-3 backdrop-blur-sm">
+                        <div class="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center text-white font-bold shadow-inner" id="admin-avatar-letters">AD</div>
+                        <div class="overflow-hidden flex-1">
+                            <div class="text-sm text-white truncate font-bold" id="admin-name-display">Admin</div>
+                            <div class="text-[10px] text-brand-300 font-bold uppercase tracking-wider mt-0.5 bg-brand-900/50 inline-block px-2 py-0.5 rounded" id="admin-role-display">Super Admin</div>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="flex-1 py-6 px-4 space-y-1.5 overflow-y-auto hide-scrollbar relative z-10" id="admin-nav-desktop"></nav>
+                
+                <div class="p-4 border-t border-white/10 relative z-10 bg-dark-900/50 backdrop-blur-md">
+                    <button onclick="app.auth.logout()" class="w-full flex items-center justify-center gap-2 px-4 py-3.5 bg-rose-500/10 hover:bg-rose-500 hover:text-white text-rose-400 rounded-xl transition text-sm font-bold border border-rose-500/20 hover:border-rose-500">
+                        <i data-lucide="log-out" class="w-4 h-4"></i> إنهاء الجلسة بأمان
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full bg-slate-50/50">
+                <header class="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-8 shrink-0 z-10 shadow-sm">
+                    <div class="flex items-center gap-4">
+                        <button onclick="document.getElementById('mobile-sidebar').classList.toggle('-translate-x-full')" class="lg:hidden p-2.5 text-slate-600 bg-slate-100 rounded-xl hover:bg-slate-200 transition">
+                            <i data-lucide="menu" class="w-6 h-6"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-bold text-slate-800" id="admin-page-title">لوحة القيادة</h2>
+                            <p class="text-xs text-slate-500 font-medium hidden sm:block" id="admin-date-display"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 sm:gap-5">
+                        <div class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-inner" id="admin-branch-container">
+                            <i data-lucide="store" class="w-4 h-4 text-slate-400 ml-2"></i>
+                            <select id="admin-branch-select" onchange="app.state.activeBranch = this.value; app.navigateAdmin(app.state.adminView);" class="bg-transparent border-none text-sm font-bold text-slate-700 py-1.5 pl-2 pr-6 outline-none cursor-pointer appearance-none">
+                                <option value="all">كل الفروع (نظرة شاملة)</option>
+                            </select>
+                        </div>
+                        <div id="admin-status-indicator" class="hidden md:flex items-center gap-2 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 shadow-sm">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> متصل
+                        </div>
+                        <div class="h-8 w-px bg-slate-200 hidden sm:block"></div>
+                        <button onclick="app.navigate('storefront')" class="text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-2 px-4 py-2.5 rounded-xl transition shadow-md">
+                            واجهة العملاء <i data-lucide="external-link" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </header>
+                
+                <div class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 relative" id="admin-content-area"></div>
+            </main>
+
+            <!-- Mobile Sidebar Overlay -->
+            <div id="mobile-sidebar" class="lg:hidden fixed inset-0 z-50 transform -translate-x-full transition-transform duration-300 ease-out flex">
+                <div class="w-72 bg-dark-900 text-white flex flex-col h-full shadow-2xl relative">
+                    <div class="p-5 border-b border-white/10 flex justify-between items-center bg-dark-800">
+                        <span class="font-bold font-serif text-xl tracking-wider text-brand-400">SHAHRAZAD</span>
+                        <button onclick="document.getElementById('mobile-sidebar').classList.add('-translate-x-full')" class="p-2 bg-white/10 rounded-lg hover:bg-white/20"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <nav class="flex-1 py-6 px-4 space-y-1 overflow-y-auto" id="admin-nav-mobile-sidebar"></nav>
+                </div>
+                <div class="flex-1 bg-slate-900/60 backdrop-blur-sm" onclick="document.getElementById('mobile-sidebar').classList.add('-translate-x-full')"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- OVERLAYS (MODALS & DRAWERS)                             -->
+    <!-- ======================================================= -->
+    
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[100] hidden items-end md:items-center justify-center p-0 md:p-4 transition-opacity duration-300 opacity-0 print:hidden">
+        <div id="product-modal" class="bg-white w-full md:w-[550px] rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] transform translate-y-full transition-transform duration-400 ease-out border border-slate-100"></div>
+    </div>
+
+    <div id="admin-modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[150] hidden items-center justify-center p-4 transition-opacity duration-300 opacity-0 print:hidden">
+        <div id="admin-modal" class="bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh] border border-slate-100"></div>
+    </div>
+
+    <div id="cart-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] hidden transition-opacity duration-300 opacity-0 print:hidden" onclick="app.ui.cart.toggle(false)"></div>
+    <div id="cart-drawer" class="fixed top-0 bottom-0 left-0 w-full md:w-[420px] bg-white z-[120] shadow-2xl flex flex-col transform -translate-x-full transition-transform duration-400 ease-in-out border-r border-slate-200 print:hidden">
+        <div class="flex items-center justify-between p-5 border-b border-slate-100 bg-white shrink-0 z-10 shadow-sm">
+            <h2 id="cart-title" class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                <i data-lucide="shopping-bag" class="w-6 h-6 text-brand-600"></i> السلة
+            </h2>
+            <button onclick="app.ui.cart.toggle(false)" class="p-2.5 bg-slate-50 hover:bg-slate-200 rounded-full text-slate-600 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        
+        <div id="cart-content" class="flex-1 overflow-y-auto bg-slate-50 p-4 space-y-3"></div>
+        <div id="cart-footer" class="bg-white border-t border-slate-100 p-5 shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.1)] shrink-0 hidden z-10"></div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- CORE APPLICATION LOGIC (JavaScript)                     -->
+    <!-- ======================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDocs, onSnapshot, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const hideLoader = () => {
+            const l = document.getElementById('loading-screen');
+            if(l) {
+                l.style.opacity = '0'; 
+                setTimeout(() => { l.classList.add('hidden'); document.getElementById('app-container').classList.remove('hidden'); }, 150);
+            }
+        };
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDIqwWcfqFg0Ku6HGg0jIgte4tSP7avdzg",
+            authDomain: "shahrazad-erp.firebaseapp.com",
+            projectId: "shahrazad-erp",
+            storageBucket: "shahrazad-erp.firebasestorage.app",
+            messagingSenderId: "1039430162145",
+            appId: "1:1039430162145:web:bbe394aaf07f5cc8cb09a0"
+        };
+        
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+        const db = getFirestore(firebaseApp);
+        const getCol = (colName) => collection(db, colName);
+
+        window.app = {
+            state: {
+                user: null, session: null, view: 'storefront', adminView: 'dashboard',
+                products: [], orders: [], users: [], inventory: [], 
+                settings: { 
+                    storeName: 'مطعم شهرزاد', 
+                    storeDescription: 'حيث تلتقي المكونات الطازجة بالوصفات الأصيلة لنقدم لك تجربة طعام استثنائية لا تُنسى.',
+                    whatsappNumber: '',
+                    paymentMethods: ['نقدي (كاش)', 'خدمات مصرفية'],
+                    checkoutMessage: 'تم استلام طلبك بنجاح وسيتم تجهيزه قريباً!',
+                    deliveryFee: 5, isOpen: true, branches: ['الفرع الرئيسي'] 
+                },
+                cart: [], categories: ['الكل'], activeCategory: 'الكل', searchQuery: '',
+                activeBranch: 'all', isCheckout: false, selectedProduct: null, posCart: [], tempAddons: [],
+                audioContext: null
+            },
+            utils: {}, ui: { storefront: {}, cart: {}, admin: {} }, auth: {}, core: {}
+        };
+        const state = window.app.state;
+
+        const playBeep = () => {
+            try {
+                const audio = document.getElementById('notify-sound');
+                if (audio) { audio.currentTime = 0; audio.play().catch(e=>console.log('Audio play prevented', e)); }
+            } catch(e) {}
+        };
+        
+        document.body.addEventListener('click', () => { 
+            if(!state.audioContext) state.audioContext = new (window.AudioContext || window.webkitAudioContext)(); 
+            if(state.audioContext.state === 'suspended') state.audioContext.resume();
+        }, {once:true});
+
+        window.app.utils = {
+            formatMoney: (a) => Number(a).toFixed(2) + ' د.ل',
+            generateId: () => Math.random().toString(36).substr(2, 9),
+            formatDate: (ts) => new Date(ts).toLocaleString('ar-LY', {hour:'2-digit', minute:'2-digit', year:'numeric', month:'numeric', day:'numeric'}),
+            showToast: (msg, type = 'success') => {
+                const c = document.getElementById('toast-container');
+                const colors = { success: 'bg-emerald-600', error: 'bg-rose-600', info: 'bg-slate-900', warning: 'bg-brand-500 text-slate-900' };
+                const icons = { success: 'check-circle', error: 'alert-circle', info: 'info', warning: 'alert-triangle' };
+                const t = document.createElement('div');
+                t.className = `${colors[type]} text-white px-5 py-3.5 rounded-2xl shadow-2xl font-bold text-sm flex items-center gap-3 fade-in border border-white/10`;
+                t.innerHTML = `<i data-lucide="${icons[type]}" class="w-5 h-5 shrink-0"></i> <span>${msg}</span>`;
+                c.appendChild(t); lucide.createIcons({root:t});
+                setTimeout(() => { t.style.opacity='0'; t.style.transform='translateY(-20px)'; t.style.transition='all 0.3s'; setTimeout(()=>t.remove(),300); }, 4500);
+            },
+            printElement: (elementId, title = '') => {
+                document.title = title || state.settings.storeName;
+                window.print();
+                document.title = 'مطعم شهرزاد | Shahrazad Restaurant';
+            },
+            confirm: (msg, callback) => {
+                const m = document.getElementById('admin-modal');
+                m.innerHTML = `
+                    <div class="p-6 text-center">
+                        <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">تأكيد الإجراء</h3>
+                        <p class="text-slate-500 mb-6">${msg}</p>
+                        <div class="flex gap-3 justify-center">
+                            <button id="btn-confirm-yes" class="bg-rose-600 hover:bg-rose-500 text-white px-6 py-2.5 rounded-xl font-bold transition w-full sm:w-auto">نعم، تأكيد</button>
+                            <button id="btn-confirm-no" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-2.5 rounded-xl font-bold transition w-full sm:w-auto">إلغاء</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('admin-modal-overlay').classList.remove('hidden'); 
+                setTimeout(()=>document.getElementById('admin-modal-overlay').classList.remove('opacity-0'),10);
+                lucide.createIcons({root:m});
+
+                document.getElementById('btn-confirm-yes').onclick = () => {
+                    document.getElementById('admin-modal-overlay').classList.add('hidden');
+                    callback();
+                };
+                document.getElementById('btn-confirm-no').onclick = () => {
+                    document.getElementById('admin-modal-overlay').classList.add('hidden');
+                };
+            },
+            handleImageUpload: (event) => {
+                const file = event.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('p-img-base64').value = e.target.result;
+                    const preview = document.getElementById('p-img-preview');
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            },
+            printInvoice: (order) => {
+                const pa = document.getElementById('print-area');
+                pa.innerHTML = `
+                    <div class="pos-receipt">
+                        <h2 style="text-align: center; font-size: 18px; margin-bottom: 5px; font-weight:bold;">${state.settings.storeName}</h2>
+                        <div style="text-align: center; font-size: 11px; border-bottom: 1px dashed #000; padding-bottom: 5px; margin-bottom: 5px;">
+                            طلب رقم: #${order.id.split('-')[1] || order.id}
+                            <br>التاريخ: ${window.app.utils.formatDate(order.createdAt)}
+                            <br>النوع: ${order.type === 'delivery' ? 'توصيل' : 'محلي/استلام'}
+                        </div>
+                        <div style="margin-bottom: 10px; font-size: 12px;">
+                            ${order.customerName && order.customerName !== 'طلب محلي (Walk-in)' ? `العميل: ${order.customerName}<br>` : ''}
+                            ${order.phone && order.phone !== '-' ? `الهاتف: <span dir="ltr">${order.phone}</span><br>` : ''}
+                            ${order.address && order.address !== 'داخل المطعم' && order.address !== 'استلام من الفرع' ? `العنوان: ${order.address}<br>` : ''}
+                            ${order.paymentMethod ? `التحصيل: ${order.paymentMethod}<br>` : ''}
+                        </div>
+                        <table style="width: 100%; text-align: right; border-bottom: 1px dashed #000; padding-bottom: 5px; margin-bottom: 5px; font-size: 12px;">
+                            ${order.items.map(i => `
+                                <tr>
+                                    <td style="padding: 2px 0;">${i.qty}x ${i.name}</td>
+                                    <td style="text-align: left; padding: 2px 0;">${window.app.utils.formatMoney(i.price * i.qty)}</td>
+                                </tr>
+                            `).join('')}
+                        </table>
+                        <div style="text-align: right; font-weight: bold; font-size: 14px; margin-top: 10px; border-bottom: 1px dashed #000; padding-bottom: 5px;">
+                            الإجمالي: <span style="float: left;">${window.app.utils.formatMoney(order.total)}</span>
+                        </div>
+                        <div style="text-align: center; margin-top: 15px; font-size: 11px; font-weight: bold;">
+                            شكراً لزيارتكم!
+                        </div>
+                    </div>
+                `;
+                window.print();
+            }
+        };
+        
+        const { formatMoney, showToast, formatDate, printElement, generateId } = window.app.utils;
+
+        setInterval(() => {
+            const d = document.getElementById('admin-date-display');
+            if(d) d.innerText = new Date().toLocaleString('ar-LY', {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+        }, 1000);
+
+        const checkUrlForAdmin = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.has('admin') || window.location.hash === '#admin';
+        };
+
+        window.app.navigate = (v) => {
+            ['storefront', 'login', 'admin'].forEach(x => document.getElementById(`view-${x}`).classList.add('hidden'));
+            if (v === 'admin' && !state.session) v = 'login';
+            document.getElementById(`view-${v}`).classList.remove('hidden');
+            state.view = v;
+            window.scrollTo(0,0);
+            
+            if (v === 'admin') { app.ui.admin.renderNav(); app.navigateAdmin(state.adminView); }
+            if (v === 'storefront') app.ui.storefront.render();
+        };
+
+        window.app.navigateAdmin = (v) => {
+            state.adminView = v;
+            app.ui.admin.renderNav();
+            
+            const titles = { dashboard: 'لوحة القيادة والمؤشرات', pos: 'نقطة البيع (POS)', orders: 'إدارة الطلبات الشاملة', kitchen: 'KDS - شاشة المطبخ', delivery: 'شاشة التوصيل', inventory: 'إدارة المخزون والمواد', menu: 'قائمة الطعام والأسعار', reports: 'التقارير التحليلية', settings: 'إعدادات النظام', users: 'إدارة الموظفين والصلاحيات' };
+            document.getElementById('admin-page-title').innerText = titles[v] || 'الإدارة';
+            document.getElementById('mobile-sidebar').classList.add('-translate-x-full');
+            
+            const c = document.getElementById('admin-content-area');
+            c.classList.remove('fade-in'); void c.offsetWidth; c.classList.add('fade-in');
+            
+            if(app.ui.admin['render'+v.charAt(0).toUpperCase()+v.slice(1)]) {
+                app.ui.admin['render'+v.charAt(0).toUpperCase()+v.slice(1)]();
+            } else { c.innerHTML = '<div class="text-center py-20 text-slate-400">قيد التطوير...</div>'; }
+        };
+
+        window.app.auth.init = async () => {
+            try {
+                await signInAnonymously(auth);
+            } catch (e) { showToast('تأكد من وضع إعدادات Firebase الخاصة بك', 'warning'); hideLoader(); }
+        };
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const email = document.getElementById('login-email').value.trim();
+            const pass = document.getElementById('login-password').value;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>'; lucide.createIcons({root:btn});
+
+            try {
+                let u = null;
+                const s = await getDocs(getCol('users'));
+                
+                if (s.empty && email === 'admin@domain.com') {
+                    u = { email, role: 'super_admin', name: 'المدير العام', branch: 'all', password: pass };
+                    await setDoc(doc(getCol('users'), 'initial_admin'), u);
+                } else {
+                    u = s.docs.map(d=>({id:d.id, ...d.data()})).find(x => x.email === email && x.password === pass);
+                }
+
+                if(u) {
+                    await setDoc(doc(getCol('sessions'), state.user.uid), { ...u, ts: Date.now() });
+                    showToast(`مرحباً بك، ${u.name}`);
+                    
+                    if(u.role === 'cashier') state.adminView = 'pos';
+                    else if(u.role === 'kitchen') state.adminView = 'kitchen';
+                    else if(u.role === 'delivery') state.adminView = 'delivery';
+                    else state.adminView = 'dashboard';
+                    
+                    app.navigate('admin');
+                } else { showToast('بيانات الدخول غير صحيحة', 'error'); btn.innerHTML = originalText; }
+            } catch(e) { showToast('خطأ في الاتصال بقاعدة البيانات', 'error'); btn.innerHTML = originalText; }
+        });
+
+        window.app.auth.logout = async () => {
+            if(state.user) await deleteDoc(doc(getCol('sessions'), state.user.uid));
+            app.navigate('storefront'); showToast('تم إنهاء الجلسة بأمان', 'info');
+            window.history.pushState({}, '', window.location.pathname);
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if(user) { 
+                state.user = user; 
+                setupData(); 
+                setTimeout(() => {
+                    hideLoader();
+                    if (checkUrlForAdmin()) app.navigate('login');
+                    else app.navigate('storefront');
+                }, 100); 
+            }
+        });
+
+        let isInitialLoad = true;
+        const setupData = () => {
+            if(!state.user) return;
+            
+            onSnapshot(getCol('settings'), s => {
+                const d = s.docs.find(x=>x.id==='main')?.data();
+                if(d) {
+                    state.settings = {...state.settings, ...d}; // Merge with defaults
+                    document.getElementById('store-nav-title').innerText = state.settings.storeName;
+                    document.getElementById('store-hero-title').innerText = state.settings.storeName;
+                    document.getElementById('store-hero-desc').innerText = state.settings.storeDescription || state.settings.storeName;
+                    
+                    const bs = document.getElementById('admin-branch-select');
+                    if(bs && state.settings.branches) {
+                        bs.innerHTML = '<option value="all">كل الفروع (نظرة شاملة)</option>' + state.settings.branches.map(b=>`<option value="${b}">${b}</option>`).join('');
+                        bs.value = state.activeBranch;
+                    }
+                    
+                    const openBan = document.getElementById('store-closed-banner');
+                    const hs = document.getElementById('store-hero-status');
+                    if(state.settings.isOpen) {
+                        openBan.classList.add('hidden');
+                        hs.innerHTML = '<span class="relative flex h-3 w-3"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span> نستقبل طلباتكم بكل حب';
+                        hs.className = 'glass-dark inline-flex px-6 py-2.5 rounded-full text-emerald-400 text-sm font-bold items-center gap-2 mb-8 shadow-2xl transition-all';
+                    } else {
+                        openBan.classList.remove('hidden');
+                        hs.innerHTML = '<i data-lucide="store" class="w-4 h-4"></i> المطعم مغلق مؤقتاً';
+                        hs.className = 'glass-dark inline-flex px-6 py-2.5 rounded-full text-rose-400 text-sm font-bold items-center gap-2 mb-8 shadow-2xl border-rose-500/30 transition-all';
+                    }
+                    lucide.createIcons();
+                    if(state.view === 'storefront') app.ui.cart.render();
+                } else setDoc(doc(getCol('settings'), 'main'), state.settings); 
+            });
+
+            onSnapshot(doc(getCol('sessions'), state.user.uid), s => {
+                state.session = s.exists() ? s.data() : null;
+                if(state.session) {
+                    if(state.view === 'admin') {
+                        document.getElementById('admin-name-display').innerText = state.session.name;
+                        document.getElementById('admin-role-display').innerText = state.session.role.replace('_', ' ');
+                        document.getElementById('admin-avatar-letters').innerText = state.session.name.substring(0,2);
+                        
+                        const bc = document.getElementById('admin-branch-container');
+                        if(state.session.role === 'super_admin') { bc.classList.remove('hidden'); }
+                        else { bc.classList.add('hidden'); state.activeBranch = state.session.branch || state.settings.branches[0]; }
+                        
+                        app.ui.admin.renderNav();
+                    }
+                } else if(state.view === 'admin') app.navigate('login');
+            });
+
+            onSnapshot(getCol('products'), s => {
+                state.products = s.docs.map(d=>({id:d.id, ...d.data()}));
+                state.categories = ['الكل', ...new Set(state.products.map(p=>p.category))];
+                if(state.view === 'storefront') app.ui.storefront.render();
+                if(state.view === 'admin' && state.adminView === 'menu') app.ui.admin.renderMenu();
+                if(state.view === 'admin' && state.adminView === 'pos') app.ui.admin.renderPos();
+            });
+
+            onSnapshot(getCol('inventory'), s => {
+                state.inventory = s.docs.map(d=>({id:d.id, ...d.data()}));
+                if(state.view === 'admin' && state.adminView === 'inventory') app.ui.admin.renderInventory();
+            });
+
+            onSnapshot(getCol('users'), s => {
+                state.users = s.docs.map(d=>({id:d.id, ...d.data()}));
+                if(state.view === 'admin' && state.adminView === 'users') app.ui.admin.renderUsers();
+            });
+
+            onSnapshot(getCol('orders'), s => {
+                const prevNewCount = state.orders.filter(o=>o.status==='جديد').length;
+                state.orders = s.docs.map(d=>({id:d.id, ...d.data()})).sort((a,b)=>b.createdAt - a.createdAt);
+                const currentNewCount = state.orders.filter(o=>o.status==='جديد').length;
+                
+                if(!isInitialLoad && state.session && currentNewCount > prevNewCount && ['super_admin', 'branch_manager', 'kitchen', 'cashier'].includes(state.session.role)) {
+                    playBeep(); showToast('تنبيه: طلب جديد بانتظار التأكيد!', 'info');
+                }
+                isInitialLoad = false;
+
+                if(state.view === 'admin') {
+                    app.ui.admin.renderNav();
+                    if(app.ui.admin['render'+state.adminView.charAt(0).toUpperCase()+state.adminView.slice(1)]) {
+                         app.ui.admin['render'+state.adminView.charAt(0).toUpperCase()+state.adminView.slice(1)]();
+                    }
+                }
+            });
+        };
+
+        app.ui.storefront.render = () => {
+            const cp = document.getElementById('category-list');
+            cp.innerHTML = state.categories.map(c => `
+                <button onclick="app.ui.storefront.setCat('${c}')" 
+                    class="px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition border ${state.activeCategory===c ? 'bg-slate-900 text-white border-slate-900 shadow-md transform scale-105' : 'bg-white text-slate-600 border-slate-200 hover:border-brand-500 hover:text-brand-600'}">
+                    ${c}
+                </button>
+            `).join('');
+
+            const prods = state.products.filter(p => p.isAvailable);
+            const offers = prods.filter(p => p.isOffer);
+            const popular = prods.filter(p => p.isPopular && !p.isOffer); 
+            
+            const hlContainer = document.getElementById('highlights-container');
+            const oSec = document.getElementById('offers-section');
+            const pSec = document.getElementById('popular-section');
+
+            if(state.activeCategory === 'الكل' && !state.searchQuery && (offers.length > 0 || popular.length > 0)) {
+                hlContainer.classList.remove('hidden');
+                if(offers.length > 0) {
+                    oSec.classList.remove('hidden');
+                    document.getElementById('offers-grid').innerHTML = offers.map(p => app.ui.storefront.card(p, true)).join('');
+                } else oSec.classList.add('hidden');
+
+                if(popular.length > 0) {
+                    pSec.classList.remove('hidden');
+                    document.getElementById('popular-grid').innerHTML = popular.map(p => app.ui.storefront.card(p, false, true)).join('');
+                } else pSec.classList.add('hidden');
+            } else { hlContainer.classList.add('hidden'); }
+
+            let main = prods;
+            if(state.activeCategory !== 'الكل') main = main.filter(p=>p.category === state.activeCategory);
+            if(state.searchQuery) main = main.filter(p=>p.name.includes(state.searchQuery) || (p.description && p.description.includes(state.searchQuery)));
+
+            const title = document.getElementById('main-menu-title');
+            if(state.searchQuery || state.activeCategory !== 'الكل') {
+                title.innerHTML = `<span class="bg-brand-100 p-2 rounded-xl text-brand-600"><i data-lucide="search" class="w-6 h-6"></i></span> نتائج البحث`;
+            } else {
+                title.innerHTML = `<span class="bg-brand-100 p-2 rounded-xl text-brand-600"><i data-lucide="book-open" class="w-6 h-6"></i></span> القائمة الكاملة`;
+            }
+
+            const grid = document.getElementById('products-grid');
+            if (main.length) {
+                grid.innerHTML = main.map(p => app.ui.storefront.card(p)).join('');
+            } else {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-20 bg-white rounded-3xl border border-slate-100 shadow-sm">
+                        <div class="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4"><i data-lucide="search-x" class="w-10 h-10 text-slate-300"></i></div>
+                        <h3 class="text-xl font-bold text-slate-700 mb-2">لا توجد نتائج مطابقة</h3>
+                        <p class="text-slate-500 text-sm">جرب البحث بكلمات مختلفة أو تصفح الأقسام الأخرى.</p>
+                    </div>`;
+            }
+            lucide.createIcons();
+        };
+
+        app.ui.storefront.card = (p, isOffer = false, isPopular = false) => `
+            <div onclick="app.ui.storefront.open('${p.id}')" class="${isOffer || isPopular ? 'w-72 sm:w-80 shrink-0 snap-start' : 'w-full'} bg-white rounded-3xl p-4 border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 cursor-pointer group flex flex-col h-full transform hover:-translate-y-1">
+                <div class="h-48 sm:h-56 bg-slate-50 rounded-2xl mb-4 overflow-hidden relative shrink-0">
+                    ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700">` : `<div class="w-full h-full flex items-center justify-center"><i data-lucide="utensils" class="text-slate-200 w-16 h-16 group-hover:scale-110 transition duration-700"></i></div>`}
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition duration-300"></div>
+                    
+                    ${isOffer ? `<div class="absolute top-3 right-3 bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-md flex items-center gap-1"><i data-lucide="flame" class="w-3 h-3"></i> عرض مميز</div>` : ''}
+                    ${isPopular && !isOffer ? `<div class="absolute top-3 right-3 bg-amber-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-md flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 fill-white"></i> الأكثر طلباً</div>` : ''}
+                    <div class="absolute top-3 left-3 bg-white/90 backdrop-blur px-2.5 py-1 rounded-lg shadow-sm text-xs font-bold text-slate-700 flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3 text-brand-600"></i> أضف</div>
+                </div>
+                <div class="flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800 leading-tight mb-2 group-hover:text-brand-600 transition">${p.name}</h3>
+                        <p class="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-4">${p.description || ''}</p>
+                    </div>
+                    <div class="flex justify-between items-center mt-auto pt-4 border-t border-slate-50">
+                        <span class="font-black text-xl text-brand-600">${formatMoney(p.price)}</span>
+                        <button class="w-10 h-10 rounded-xl bg-slate-50 text-slate-600 flex items-center justify-center group-hover:bg-brand-600 group-hover:text-white group-hover:shadow-lg transition"><i data-lucide="shopping-cart" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+            </div>`;
+
+        app.ui.storefront.setCat = (c) => { state.activeCategory = c; app.ui.storefront.render(); };
+        app.ui.storefront.handleSearch = (v) => { state.searchQuery = v.trim(); app.ui.storefront.render(); };
+        app.ui.storefront.toggleTracking = () => document.getElementById('tracking-widget').classList.toggle('hidden');
+
+        app.trackOrder = () => {
+            const id = document.getElementById('track-order-id').value.trim();
+            if(!id) return;
+            const o = state.orders.find(x => x.id === id);
+            const r = document.getElementById('tracking-result');
+            r.classList.remove('hidden');
+            if(o) {
+                const colors = { 'جديد': 'text-blue-600', 'تم التأكيد': 'text-purple-600', 'قيد التحضير': 'text-amber-600', 'جاهز': 'text-emerald-500', 'في الطريق': 'text-brand-500', 'مكتمل': 'text-emerald-700', 'ملغي': 'text-rose-600' };
+                r.innerHTML = `
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="font-bold text-slate-700">حالة الطلب:</span>
+                        <span class="font-black ${colors[o.status] || 'text-slate-600'} text-lg bg-slate-100 px-3 py-1 rounded-lg">${o.status}</span>
+                    </div>
+                    <div class="space-y-1 bg-white p-3 rounded-xl border border-slate-100">
+                        <div class="text-xs text-slate-500 flex justify-between"><span>تاريخ الطلب:</span> <span class="font-mono">${formatDate(o.createdAt)}</span></div>
+                        <div class="text-xs text-slate-500 flex justify-between"><span>النوع:</span> <span>${o.type === 'delivery' ? 'توصيل' : 'استلام من الفرع'}</span></div>
+                        <div class="text-sm font-bold text-slate-800 flex justify-between mt-2 pt-2 border-t border-slate-50"><span>الإجمالي:</span> <span>${formatMoney(o.total)}</span></div>
+                    </div>
+                `;
+            } else r.innerHTML = '<div class="text-rose-500 font-bold text-center bg-rose-50 p-3 rounded-xl border border-rose-100">عذراً، لم يتم العثور على طلب بهذا الرقم.</div>';
+        };
+
+        app.ui.storefront.open = (id) => {
+            if(!state.settings.isOpen) return showToast('المطعم مغلق حالياً، تفضل بزيارتنا لاحقاً', 'warning');
+            state.selectedProduct = state.products.find(x=>x.id===id);
+            const p = state.selectedProduct;
+            
+            let addonsHtml = p.addons?.length ? `
+                <div class="mt-6 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                    <h4 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4 text-brand-500"></i> إضافات خيارية</h4>
+                    <div class="space-y-2">
+                        ${p.addons.map((a,i) => `
+                            <label class="flex justify-between items-center cursor-pointer hover:bg-white p-2 rounded-xl transition border border-transparent hover:border-slate-200">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" value="${i}" onchange="app.ui.storefront.calcModalTotal()" class="addon-cb w-5 h-5 text-brand-600 rounded border-slate-300 focus:ring-brand-500"> 
+                                    <span class="text-sm font-semibold text-slate-800">${a.name}</span>
+                                </div>
+                                <span class="text-xs font-black bg-white px-2 py-1 rounded shadow-sm text-slate-600">+${formatMoney(a.price)}</span>
+                            </label>`).join('')}
+                    </div>
+                </div>` : '';
+
+            document.getElementById('product-modal').innerHTML = `
+                <div class="relative h-48 sm:h-64 bg-slate-100 shrink-0">
+                    ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-full object-cover">` : `<div class="absolute inset-0 flex items-center justify-center"><i data-lucide="utensils" class="w-20 h-20 text-slate-200"></i></div>`}
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent"></div>
+                    <button onclick="app.ui.storefront.close()" class="absolute top-4 right-4 bg-white/90 backdrop-blur-md p-2 rounded-full text-slate-800 hover:bg-white transition shadow-lg z-10"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <div class="p-6 overflow-y-auto flex-1 bg-white">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="text-2xl font-bold text-slate-800 leading-tight">${p.name}</h3>
+                        <span class="text-2xl font-black text-brand-600 shrink-0" id="modal-base-price">${formatMoney(p.price)}</span>
+                    </div>
+                    <p class="text-slate-500 text-sm leading-relaxed">${p.description || ''}</p>
+                    ${addonsHtml}
+                    <div class="mt-6">
+                        <label class="block text-sm font-bold text-slate-700 mb-2 text-brand-600"><i data-lucide="pen-tool" class="w-4 h-4 inline-block align-middle mr-1"></i> تعليمات أو ملاحظات خاصة للمطبخ</label>
+                        <textarea id="modal-notes" placeholder="مثال: بدون بصل، صوص خارجي، زيادة جبن..." class="w-full p-4 border border-brand-200 rounded-xl text-sm outline-none bg-brand-50/30 focus:bg-white focus:border-brand-500 transition resize-none shadow-inner" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="p-5 border-t border-slate-100 flex items-center gap-4 bg-white shrink-0 shadow-[0_-10px_20px_rgba(0,0,0,0.02)]">
+                    <div class="flex items-center bg-slate-100 border border-slate-200 rounded-xl h-14 px-2 shadow-inner">
+                        <button onclick="app.ui.storefront.qty(-1)" class="w-10 h-10 flex items-center justify-center text-slate-600 hover:bg-white hover:shadow-sm rounded-lg transition"><i data-lucide="minus" class="w-5 h-5"></i></button>
+                        <span id="modal-qty" class="w-10 text-center font-bold text-lg">1</span>
+                        <button onclick="app.ui.storefront.qty(1)" class="w-10 h-10 flex items-center justify-center text-slate-600 hover:bg-white hover:shadow-sm rounded-lg transition"><i data-lucide="plus" class="w-5 h-5"></i></button>
+                    </div>
+                    <button onclick="app.ui.cart.add()" class="flex-1 bg-slate-900 hover:bg-slate-800 text-white h-14 rounded-xl font-bold text-lg transition flex justify-between items-center px-6 shadow-xl">
+                        <span>إضافة للسلة</span>
+                        <span id="modal-total" class="text-brand-300">${formatMoney(p.price)}</span>
+                    </button>
+                </div>`;
+            
+            const o = document.getElementById('modal-overlay');
+            o.classList.remove('hidden'); void o.offsetWidth; o.classList.remove('opacity-0');
+            document.getElementById('product-modal').classList.remove('translate-y-full');
+            lucide.createIcons({root: document.getElementById('product-modal')});
+        };
+
+        app.ui.storefront.qty = (d) => {
+            const el = document.getElementById('modal-qty');
+            el.innerText = Math.max(1, parseInt(el.innerText) + d);
+            app.ui.storefront.calcModalTotal();
+        };
+
+        app.ui.storefront.calcModalTotal = () => {
+            const p = state.selectedProduct;
+            let addonsTot = 0;
+            document.querySelectorAll('.addon-cb:checked').forEach(cb => { addonsTot += parseFloat(p.addons[cb.value].price); });
+            const qty = parseInt(document.getElementById('modal-qty').innerText);
+            document.getElementById('modal-total').innerText = formatMoney((p.price + addonsTot) * qty);
+        };
+
+        app.ui.storefront.close = () => {
+            document.getElementById('product-modal').classList.add('translate-y-full');
+            document.getElementById('modal-overlay').classList.add('opacity-0');
+            setTimeout(()=>{ document.getElementById('modal-overlay').classList.add('hidden'); state.selectedProduct=null; },300);
+        };
+
+        app.ui.cart.add = () => {
+            const p = state.selectedProduct;
+            let addonsTot = 0, selAddons = [];
+            document.querySelectorAll('.addon-cb:checked').forEach(cb => {
+                const a = p.addons[cb.value]; selAddons.push(a); addonsTot += parseFloat(a.price);
+            });
+            const qty = parseInt(document.getElementById('modal-qty').innerText);
+            
+            const itemStr = JSON.stringify({id:p.id, addons:selAddons, notes:document.getElementById('modal-notes').value});
+            const existingIdx = state.cart.findIndex(i => JSON.stringify({id:i.id, addons:i.selectedAddons, notes:i.notes}) === itemStr);
+            
+            if(existingIdx >= 0) state.cart[existingIdx].qty += qty;
+            else state.cart.push({ ...p, qty, notes: document.getElementById('modal-notes').value, selectedAddons: selAddons, itemUnitPrice: p.price + addonsTot, cartId: app.utils.generateId() });
+            
+            app.ui.storefront.close(); app.ui.cart.updateBadge(); app.ui.cart.toggle(true);
+        };
+
+        app.ui.cart.updateQty = (id, delta) => {
+            const item = state.cart.find(i=>i.cartId===id);
+            if(item) { item.qty = Math.max(1, item.qty + delta); app.ui.cart.render(); app.ui.cart.updateBadge(); }
+        };
+        app.ui.cart.remove = (id) => { state.cart = state.cart.filter(x=>x.cartId!==id); if(!state.cart.length) state.isCheckout=false; app.ui.cart.render(); app.ui.cart.updateBadge(); };
+        app.ui.cart.updateBadge = () => { const b = document.getElementById('cart-badge'); const c = state.cart.reduce((s,i)=>s+i.qty,0); b.innerText=c; c>0?b.classList.remove('hidden'):b.classList.add('hidden'); };
+        
+        app.ui.cart.toggle = (show) => {
+            const o = document.getElementById('cart-overlay'), d = document.getElementById('cart-drawer');
+            if(show) { o.classList.remove('hidden'); void o.offsetWidth; o.classList.remove('opacity-0'); d.classList.add('drawer-open'); app.ui.cart.render(); }
+            else { d.classList.remove('drawer-open'); o.classList.add('opacity-0'); setTimeout(()=>{o.classList.add('hidden'); state.isCheckout=false;},400); }
+        };
+
+        app.ui.cart.render = () => {
+            const c = document.getElementById('cart-content'), f = document.getElementById('cart-footer');
+            const title = document.getElementById('cart-title');
+
+            if(!state.settings.isOpen) { 
+                title.innerHTML = `<i data-lucide="store" class="w-6 h-6 text-rose-500"></i> نعتذر منك`;
+                c.innerHTML='<div class="h-full flex flex-col items-center justify-center p-8 text-center"><div class="bg-rose-50 w-24 h-24 rounded-full flex items-center justify-center mb-4"><i data-lucide="door-closed" class="w-12 h-12 text-rose-300"></i></div><h3 class="text-xl font-bold text-slate-800 mb-2">المتجر مغلق حالياً</h3><p class="text-slate-500 text-sm">نحن لا نستقبل طلبات في الوقت الحالي. نتمنى رؤيتك قريباً!</p></div>'; 
+                f.classList.add('hidden'); lucide.createIcons({root:c.parentElement}); return; 
+            }
+            if(!state.cart.length) { 
+                title.innerHTML = `<i data-lucide="shopping-bag" class="w-6 h-6 text-brand-600"></i> السلة`;
+                c.innerHTML='<div class="h-full flex flex-col items-center justify-center p-8 text-center"><div class="bg-slate-100 w-24 h-24 rounded-full flex items-center justify-center mb-4"><i data-lucide="shopping-cart" class="w-12 h-12 text-slate-300"></i></div><h3 class="text-xl font-bold text-slate-800 mb-2">سلتك فارغة</h3><p class="text-slate-500 text-sm">أضف بعض الأطباق الشهية للبدء في طلبك.</p></div>'; 
+                f.classList.add('hidden'); lucide.createIcons({root:c.parentElement}); return; 
+            }
+
+            const sub = state.cart.reduce((s,i)=>s+(i.itemUnitPrice*i.qty),0);
+            const oTypeInput = document.querySelector('input[name="oType"]:checked');
+            const isDel = oTypeInput ? oTypeInput.value === 'delivery' : true;
+            const tot = state.isCheckout && isDel ? sub + state.settings.deliveryFee : sub;
+
+            f.classList.remove('hidden');
+
+            if(!state.isCheckout) {
+                title.innerHTML = `<i data-lucide="shopping-bag" class="w-6 h-6 text-brand-600"></i> مراجعة الطلب`;
+                c.innerHTML = state.cart.map(i=>`
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex gap-4 relative overflow-hidden group">
+                        <div class="w-20 h-20 bg-slate-50 rounded-xl flex items-center justify-center shrink-0 border border-slate-100 overflow-hidden">
+                             ${i.imageUrl ? `<img src="${i.imageUrl}" class="w-full h-full object-cover">` : `<i data-lucide="utensils" class="w-8 h-8 text-slate-300"></i>`}
+                        </div>
+                        <div class="flex-1 min-w-0 flex flex-col justify-between">
+                            <div class="flex justify-between items-start mb-1">
+                                <h4 class="font-bold text-slate-800 truncate text-sm">${i.name}</h4>
+                                <button onclick="app.ui.cart.remove('${i.cartId}')" class="text-slate-300 hover:text-rose-500 transition p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                            ${i.selectedAddons?.length ? `<div class="text-[11px] text-slate-500 mb-1 flex flex-wrap gap-1">${i.selectedAddons.map(a=>`<span class="bg-slate-50 border border-slate-200 px-1.5 py-0.5 rounded shadow-sm">+ ${a.name}</span>`).join('')}</div>`:''}
+                            ${i.notes ? `<div class="text-[11px] text-amber-600 bg-amber-50 p-1 rounded border border-amber-100 truncate mb-2">ملاحظة: ${i.notes}</div>`:''}
+                            <div class="flex justify-between items-end mt-auto">
+                                <span class="font-black text-brand-600">${formatMoney(i.itemUnitPrice*i.qty)}</span>
+                                <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg h-8 px-1">
+                                    <button onclick="app.ui.cart.updateQty('${i.cartId}', -1)" class="w-8 h-full flex items-center justify-center hover:bg-white rounded transition"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                                    <span class="w-6 text-center font-bold text-sm">${i.qty}</span>
+                                    <button onclick="app.ui.cart.updateQty('${i.cartId}', 1)" class="w-8 h-full flex items-center justify-center hover:bg-white rounded transition"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`).join('');
+                f.innerHTML = `
+                    <div class="bg-slate-50 p-4 rounded-xl mb-4 border border-slate-100 flex justify-between items-center">
+                        <span class="text-slate-600 font-bold text-sm">المجموع الفرعي</span>
+                        <span class="text-xl font-black text-slate-900">${formatMoney(sub)}</span>
+                    </div>
+                    <button onclick="app.state.isCheckout=true; app.ui.cart.render()" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-4 rounded-xl font-bold text-lg transition shadow-xl flex items-center justify-center gap-2">متابعة للإتمام <i data-lucide="arrow-left" class="w-5 h-5"></i></button>`;
+            } else {
+                title.innerHTML = `<button onclick="app.state.isCheckout=false; app.ui.cart.render()" class="text-slate-400 hover:text-slate-800 transition mr-2 bg-slate-100 p-1.5 rounded-lg"><i data-lucide="arrow-right" class="w-5 h-5"></i></button> تفاصيل الاستلام`;
+                c.innerHTML = `
+                    <form id="chk-form" onsubmit="app.core.submitOrder(event)" class="space-y-5 fade-in">
+                        <div class="bg-white p-1.5 rounded-xl border border-slate-200 flex shadow-sm">
+                            <label class="flex-1 cursor-pointer relative">
+                                <input type="radio" name="oType" value="delivery" ${isDel?'checked':''} class="peer sr-only" onchange="app.ui.cart.render()">
+                                <div class="flex justify-center items-center gap-2 py-3 rounded-lg text-sm font-bold transition peer-checked:bg-brand-50 peer-checked:text-brand-700 text-slate-500">
+                                    <i data-lucide="bike" class="w-4 h-4"></i> توصيل
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer relative">
+                                <input type="radio" name="oType" value="pickup" ${!isDel?'checked':''} class="peer sr-only" onchange="app.ui.cart.render()">
+                                <div class="flex justify-center items-center gap-2 py-3 rounded-lg text-sm font-bold transition peer-checked:bg-slate-100 peer-checked:text-slate-800 text-slate-500">
+                                    <i data-lucide="store" class="w-4 h-4"></i> استلام من الفرع
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                            <h4 class="font-bold text-slate-800 border-b pb-2">بيانات العميل</h4>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">الاسم الكريم <span class="text-rose-500">*</span></label>
+                                <input required id="chk-name" placeholder="أدخل اسمك" class="w-full border border-slate-200 p-3.5 rounded-xl text-sm outline-none bg-slate-50 focus:bg-white focus:border-brand-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">رقم الهاتف <span class="text-rose-500">*</span></label>
+                                <input required type="tel" id="chk-phone" placeholder="09X XXX XXXX" class="w-full border border-slate-200 p-3.5 rounded-xl text-sm outline-none bg-slate-50 focus:bg-white focus:border-brand-500 transition" dir="ltr">
+                            </div>
+                            ${isDel ? `
+                            <div class="fade-in">
+                                <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">العنوان التفصيلي للتوصيل <span class="text-rose-500">*</span></label>
+                                <textarea required id="chk-address" placeholder="المدينة، المنطقة، الشارع، أقرب معلم..." class="w-full border border-slate-200 p-3.5 rounded-xl text-sm outline-none bg-slate-50 focus:bg-white focus:border-brand-500 transition resize-none h-24"></textarea>
+                            </div>` : ''}
+                            
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">طريقة الدفع <span class="text-rose-500">*</span></label>
+                                <div class="relative">
+                                    <select required id="chk-payment" class="w-full border border-slate-200 p-3.5 rounded-xl text-sm outline-none bg-slate-50 focus:bg-white focus:border-brand-500 transition appearance-none cursor-pointer">
+                                        ${state.settings.paymentMethods.map(m => `<option value="${m}">${m}</option>`).join('')}
+                                    </select>
+                                    <i data-lucide="chevron-down" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">اختر الفرع الأقرب <span class="text-rose-500">*</span></label>
+                                <div class="relative">
+                                    <select required id="chk-branch" class="w-full border border-slate-200 p-3.5 rounded-xl text-sm outline-none bg-slate-50 focus:bg-white focus:border-brand-500 transition appearance-none">
+                                        ${state.settings.branches.map(b => `<option value="${b}">${b}</option>`).join('')}
+                                    </select>
+                                    <i data-lucide="chevron-down" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </form>`;
+                f.innerHTML = `
+                    <div class="bg-slate-50 p-4 rounded-xl mb-4 border border-slate-100 space-y-2">
+                        <div class="flex justify-between text-sm text-slate-500"><span>المجموع الفرعي</span><span class="font-bold text-slate-800">${formatMoney(sub)}</span></div>
+                        ${isDel ? `<div class="flex justify-between text-sm text-slate-500"><span>رسوم التوصيل</span><span class="font-bold text-slate-800">${formatMoney(state.settings.deliveryFee)}</span></div>`:''}
+                        <div class="flex justify-between font-black text-xl text-brand-600 mt-2 pt-2 border-t border-slate-200"><span>الإجمالي المطلوب</span><span>${formatMoney(tot)}</span></div>
+                    </div>
+                    <button form="chk-form" type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white py-4 rounded-xl font-bold text-lg transition shadow-xl shadow-brand-600/30 flex items-center justify-center gap-2"><i data-lucide="check-circle"></i> إرسال الطلب</button>`;
+            }
+            lucide.createIcons({root:document.getElementById('cart-drawer')});
+        };
+
+        app.core.submitOrder = async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); btn.disabled = true; 
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> جاري الإرسال...'; lucide.createIcons({root:btn});
+            
+            const type = document.querySelector('input[name="oType"]:checked').value;
+            const sub = state.cart.reduce((s,i)=>s+(i.itemUnitPrice*i.qty),0);
+            const id = `SHZ-${Math.floor(1000+Math.random()*9000)}`;
+            const paymentMethod = document.getElementById('chk-payment').value;
+            
+            const order = {
+                id: id,
+                customerName: document.getElementById('chk-name').value,
+                phone: document.getElementById('chk-phone').value,
+                address: type === 'delivery' ? document.getElementById('chk-address').value : 'استلام من الفرع',
+                branchId: document.getElementById('chk-branch').value,
+                type: type, subtotal: sub, paymentMethod: paymentMethod,
+                deliveryFee: type==='delivery'?state.settings.deliveryFee:0,
+                total: type==='delivery'?sub+state.settings.deliveryFee:sub,
+                status: 'جديد', createdAt: Date.now(),
+                items: state.cart.map(i=>({name:i.name, qty:i.qty, price:i.itemUnitPrice, notes:i.notes, addons:i.selectedAddons, pid: i.id})),
+                actionLogs: [{ status: 'جديد', ts: Date.now(), user: 'Customer' }]
+            };
+
+            try {
+                await setDoc(doc(getCol('orders'), order.id), order);
+                state.cart = []; app.ui.cart.toggle(false); app.ui.cart.updateBadge();
+                document.getElementById('track-order-id').value = order.id; app.trackOrder();
+                document.getElementById('tracking-widget').classList.remove('hidden');
+                
+                showToast(state.settings.checkoutMessage + ` (رقم الطلب: ${order.id})`); 
+                window.scrollTo(0,0);
+
+                // --- ميزة التوجيه للواتساب ---
+                const waNum = state.settings.whatsappNumber;
+                if (waNum) {
+                    let msg = `*طلب جديد من ${state.settings.storeName}* 🍽️\n\n`;
+                    msg += `*رقم الطلب:* #${order.id.split('-')[1]}\n`;
+                    msg += `*الاسم:* ${order.customerName}\n`;
+                    msg += `*الهاتف:* ${order.phone}\n`;
+                    msg += `*النوع:* ${order.type === 'delivery' ? 'توصيل 🛵' : 'استلام من الفرع 🛍️'}\n`;
+                    msg += `*العنوان:* ${order.address}\n`;
+                    msg += `*طريقة الدفع:* ${order.paymentMethod}\n\n`;
+                    msg += `*الطلبات:*\n`;
+                    order.items.forEach(i => {
+                        msg += `- ${i.qty}x ${i.name} (${formatMoney(i.price*i.qty)})\n`;
+                        if(i.addons && i.addons.length) msg += `   [إضافات: ${i.addons.map(a=>a.name).join(', ')}]\n`;
+                        if(i.notes) msg += `   📝 ملاحظة: ${i.notes}\n`;
+                    });
+                    msg += `\n*الإجمالي المطلوب:* ${formatMoney(order.total)}\n`;
+                    msg += `\n*رابط تتبع الموقع (إذا كان توصيل):* https://maps.google.com/?q=${encodeURIComponent(order.address)}`;
+                    
+                    // تنظيف الرقم من الصفر في البداية أو المسافات
+                    let cleanNum = waNum.replace(/[^0-9]/g, ''); 
+                    const waUrl = `https://wa.me/${cleanNum}?text=${encodeURIComponent(msg)}`;
+                    
+                    // فتح الواتساب في نافذة جديدة
+                    setTimeout(() => window.open(waUrl, '_blank'), 500);
+                }
+
+            } catch(er) { 
+                showToast('حدث خطأ أثناء الإرسال', 'error'); 
+                btn.disabled=false; btn.innerHTML='<i data-lucide="check-circle"></i> إرسال الطلب'; lucide.createIcons({root:btn});
+            }
+        };
+
+        // --- 8. ADMIN / ERP MODULES ---
+        
+        app.ui.admin.renderNav = () => {
+            if(!state.session) return;
+            const role = state.session.role;
+            const ords = app.core.getFilteredOrders();
+            const newOrdersCount = ords.filter(o=>o.status==='جديد').length;
+            const kdsCount = ords.filter(o=>['جديد','تم التأكيد','قيد التحضير'].includes(o.status)).length;
+            const delCount = ords.filter(o=>o.status==='جاهز' && o.type==='delivery').length;
+
+            const navs = [
+                {id: 'dashboard', icon: 'layout-dashboard', label: 'لوحة القيادة', roles: ['super_admin', 'branch_manager']},
+                {id: 'pos', icon: 'monitor-smartphone', label: 'نقطة بيع (POS)', roles: ['super_admin', 'branch_manager', 'cashier']},
+                {id: 'orders', icon: 'list-ordered', label: 'إدارة الطلبات', roles: ['super_admin', 'branch_manager', 'cashier'], badge: newOrdersCount},
+                {id: 'kitchen', icon: 'chef-hat', label: 'شاشة المطبخ (KDS)', roles: ['super_admin', 'branch_manager', 'kitchen'], badge: kdsCount},
+                {id: 'delivery', icon: 'bike', label: 'شاشة التوصيل', roles: ['super_admin', 'branch_manager', 'delivery'], badge: delCount},
+                {id: 'inventory', icon: 'packages', label: 'إدارة المخزون', roles: ['super_admin', 'branch_manager']},
+                {id: 'menu', icon: 'book-open', label: 'المنيو والأسعار', roles: ['super_admin', 'branch_manager']},
+                {id: 'reports', icon: 'file-bar-chart-2', label: 'التقارير التحليلية', roles: ['super_admin', 'branch_manager']},
+                {id: 'users', icon: 'users-round', label: 'الموظفين والصلاحيات', roles: ['super_admin']},
+                {id: 'settings', icon: 'settings', label: 'إعدادات النظام', roles: ['super_admin']}
+            ];
+
+            const renderHtml = navs.filter(n=>n.roles.includes(role)).map(n => `
+                <button onclick="app.navigateAdmin('${n.id}')" class="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 group relative overflow-hidden ${state.adminView===n.id ? 'bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-lg font-bold border border-brand-400/50' : 'text-slate-400 hover:text-white hover:bg-white/5'}">
+                    <div class="flex items-center gap-3 relative z-10">
+                        <i data-lucide="${n.icon}" class="w-5 h-5 ${state.adminView===n.id?'text-white':'text-slate-500 group-hover:text-brand-400'} transition"></i> 
+                        <span class="text-sm tracking-wide">${n.label}</span>
+                    </div>
+                    ${n.badge ? `<span class="relative z-10 bg-rose-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">${n.badge}</span>` : ''}
+                </button>
+            `).join('');
+
+            document.getElementById('admin-nav-desktop').innerHTML = renderHtml;
+            document.getElementById('admin-nav-mobile-sidebar').innerHTML = renderHtml;
+            lucide.createIcons();
+        };
+
+        app.core.getFilteredOrders = () => {
+            if(!state.orders) return [];
+            if(state.activeBranch === 'all') return state.orders;
+            return state.orders.filter(o => o.branchId === state.activeBranch);
+        };
+
+        app.ui.admin.renderDashboard = () => {
+            const ords = app.core.getFilteredOrders();
+            const comp = ords.filter(o=>o.status==='مكتمل');
+            const today = new Date().setHours(0,0,0,0);
+            const todayRev = comp.filter(o=>o.createdAt >= today).reduce((s,o)=>s+o.total,0);
+            
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-brand-200 transition">
+                        <div><div class="text-slate-500 text-sm font-bold mb-1">مبيعات اليوم</div><div class="text-2xl font-black text-slate-800">${formatMoney(todayRev)}</div></div>
+                        <div class="w-14 h-14 bg-brand-50 rounded-2xl flex items-center justify-center group-hover:scale-110 transition"><i data-lucide="banknote" class="w-7 h-7 text-brand-600"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-emerald-200 transition">
+                        <div><div class="text-slate-500 text-sm font-bold mb-1">الطلبات المنجزة</div><div class="text-2xl font-black text-slate-800">${comp.length}</div></div>
+                        <div class="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center group-hover:scale-110 transition"><i data-lucide="check-circle" class="w-7 h-7 text-emerald-600"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-amber-200 transition">
+                        <div><div class="text-slate-500 text-sm font-bold mb-1">قيد التنفيذ</div><div class="text-2xl font-black text-slate-800">${ords.filter(o=>['جديد','تم التأكيد','قيد التحضير'].includes(o.status)).length}</div></div>
+                        <div class="w-14 h-14 bg-amber-50 rounded-2xl flex items-center justify-center group-hover:scale-110 transition"><i data-lucide="chef-hat" class="w-7 h-7 text-amber-600"></i></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex justify-between items-center group hover:border-rose-200 transition">
+                        <div><div class="text-slate-500 text-sm font-bold mb-1">طلبات ملغية</div><div class="text-2xl font-black text-slate-800">${ords.filter(o=>o.status==='ملغي').length}</div></div>
+                        <div class="w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center group-hover:scale-110 transition"><i data-lucide="x-circle" class="w-7 h-7 text-rose-600"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                            <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2"><i data-lucide="history" class="w-5 h-5 text-slate-400"></i> أحدث النشاطات</h3>
+                            <button onclick="app.navigateAdmin('orders')" class="text-sm font-bold text-brand-600 hover:underline">عرض الكل</button>
+                        </div>
+                        <div class="divide-y divide-slate-50">
+                            ${ords.slice(0,6).map(o=>`
+                                <div class="flex justify-between items-center p-5 hover:bg-slate-50 transition">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-10 h-10 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 font-bold text-xs">${o.customerName.charAt(0)}</div>
+                                        <div>
+                                            <div class="font-bold text-slate-800 text-sm">${o.customerName} <span class="text-[10px] text-slate-400 bg-slate-100 px-1.5 rounded ml-1 font-mono">${o.id}</span></div>
+                                            <div class="text-xs text-slate-500 mt-1 flex items-center gap-2"><i data-lucide="clock" class="w-3 h-3"></i> ${formatDate(o.createdAt).split(',')[1]} <span class="mx-1">•</span> ${o.type==='delivery'?'توصيل':'محلي'}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-left flex flex-col items-end">
+                                        <div class="font-black text-slate-800">${formatMoney(o.total)}</div>
+                                        <div class="text-[10px] font-bold px-2 py-0.5 rounded mt-1 ${o.status==='مكتمل'?'bg-emerald-50 text-emerald-600':o.status==='جديد'?'bg-blue-50 text-blue-600':o.status==='ملغي'?'bg-rose-50 text-rose-600':'bg-amber-50 text-amber-600'}">${o.status}</div>
+                                    </div>
+                                </div>
+                            `).join('') || '<div class="text-center text-slate-400 py-10 font-bold">لا توجد طلبات بعد.</div>'}
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="bg-gradient-to-br from-dark-900 to-dark-800 rounded-3xl p-6 text-white shadow-xl relative overflow-hidden">
+                            <div class="absolute inset-0 hero-pattern opacity-10"></div>
+                            <h3 class="font-bold mb-4 relative z-10 text-lg">إجراءات سريعة</h3>
+                            <div class="space-y-3 relative z-10">
+                                <button onclick="app.navigateAdmin('pos')" class="w-full bg-white/10 hover:bg-white/20 border border-white/10 p-3.5 rounded-xl flex items-center justify-between transition text-sm font-bold backdrop-blur-sm">
+                                    <span class="flex items-center gap-3"><i data-lucide="monitor-smartphone" class="w-5 h-5 text-brand-300"></i> نقطة بيع جديدة</span>
+                                </button>
+                                <button onclick="app.ui.admin.openProductModal()" class="w-full bg-white/10 hover:bg-white/20 border border-white/10 p-3.5 rounded-xl flex items-center justify-between transition text-sm font-bold backdrop-blur-sm">
+                                    <span class="flex items-center gap-3"><i data-lucide="plus" class="w-5 h-5 text-emerald-300"></i> إضافة صنف للمنيو</span>
+                                </button>
+                                <button onclick="app.navigateAdmin('reports')" class="w-full bg-white/10 hover:bg-white/20 border border-white/10 p-3.5 rounded-xl flex items-center justify-between transition text-sm font-bold backdrop-blur-sm">
+                                    <span class="flex items-center gap-3"><i data-lucide="printer" class="w-5 h-5 text-blue-300"></i> طباعة تقرير اليوم</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.openProductModal = () => {
+            app.navigateAdmin('menu');
+            setTimeout(() => app.ui.admin.prodModal(), 100);
+        };
+
+        app.ui.admin.renderPos = () => {
+            const prods = state.products.filter(p=>p.isAvailable);
+            const cartTot = state.posCart.reduce((s,i)=>s+(i.price*i.qty),0);
+
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="flex flex-col lg:flex-row gap-6 h-auto lg:h-[calc(100vh-120px)]">
+                    <div class="flex-1 bg-white rounded-3xl shadow-sm border border-slate-100 flex flex-col overflow-hidden min-h-[400px]">
+                        <div class="p-4 border-b border-slate-100 flex gap-3 overflow-x-auto hide-scrollbar bg-slate-50/50 shrink-0">
+                            ${state.categories.map(c=>`<button onclick="app.state.activeCategory='${c}'; app.ui.admin.renderPos()" class="px-5 py-2 rounded-xl text-sm font-bold transition whitespace-nowrap ${state.activeCategory===c?'bg-slate-900 text-white shadow-md':'bg-white text-slate-600 border border-slate-200 hover:border-brand-500'}">${c}</button>`).join('')}
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 content-start bg-slate-50">
+                            ${prods.filter(p=>state.activeCategory==='الكل'||p.category===state.activeCategory).map(p=>`
+                                <div onclick="app.core.posAdd('${p.id}')" class="bg-white border border-slate-200 rounded-2xl p-3 cursor-pointer hover:border-brand-500 hover:shadow-lg transition group flex flex-col h-full">
+                                    <div class="h-24 bg-slate-50 rounded-xl mb-3 overflow-hidden relative">
+                                        ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-full object-cover group-hover:scale-110 transition">` : `<div class="flex items-center justify-center w-full h-full"><i data-lucide="utensils" class="w-8 h-8 text-slate-300"></i></div>`}
+                                        <div class="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition"></div>
+                                    </div>
+                                    <div class="font-bold text-sm text-slate-800 mb-1 line-clamp-2 leading-tight flex-1">${p.name}</div>
+                                    <div class="text-brand-600 font-black text-sm mt-2">${formatMoney(p.price)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="w-full lg:w-96 bg-white rounded-3xl shadow-sm border border-slate-100 flex flex-col shrink-0 overflow-hidden h-[60vh] lg:h-full mt-4 lg:mt-0">
+                        <div class="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+                            <div class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5 text-brand-600"></i> تذكرة الطلب (POS)</div>
+                            <span class="bg-brand-100 text-brand-700 text-xs font-bold px-2 py-1 rounded-lg">${state.activeBranch==='all'?'الرئيسي':state.activeBranch}</span>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-3 space-y-2 min-h-[150px]">
+                            ${state.posCart.map((i, idx)=>`
+                                <div class="flex justify-between items-center p-3 bg-white border border-slate-100 rounded-xl shadow-sm">
+                                    <div class="flex-1 min-w-0 pr-2">
+                                        <div class="font-bold text-sm text-slate-800 truncate">${i.name}</div>
+                                        <div class="text-xs font-black text-brand-600 mt-1">${formatMoney(i.price)}</div>
+                                    </div>
+                                    <div class="flex items-center bg-slate-50 border border-slate-200 rounded-lg p-1 shrink-0">
+                                        <button onclick="app.core.posQty(${idx}, -1)" class="w-8 h-8 flex items-center justify-center bg-white rounded shadow-sm text-slate-600 hover:text-brand-600"><i data-lucide="minus" class="w-3 h-3"></i></button>
+                                        <span class="font-bold text-sm w-6 text-center">${i.qty}</span>
+                                        <button onclick="app.core.posQty(${idx}, 1)" class="w-8 h-8 flex items-center justify-center bg-white rounded shadow-sm text-slate-600 hover:text-brand-600"><i data-lucide="plus" class="w-3 h-3"></i></button>
+                                    </div>
+                                </div>
+                            `).join('') || '<div class="h-full flex flex-col items-center justify-center text-slate-400"><i data-lucide="shopping-cart" class="w-12 h-12 mb-2 opacity-50"></i><p class="text-sm font-bold">التذكرة فارغة</p></div>'}
+                        </div>
+                        <div class="p-5 border-t border-slate-100 bg-slate-50">
+                            <div class="flex justify-between items-center font-black text-2xl text-slate-900 mb-6">
+                                <span>الإجمالي:</span><span class="text-brand-600">${formatMoney(cartTot)}</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 mb-3">
+                                ${state.settings.paymentMethods.slice(0,2).map((m,i)=>`
+                                    <label class="${i===0?'border-brand-200 bg-brand-50 text-brand-700':'border-slate-200 bg-white text-slate-500'} border p-2 rounded-xl text-center cursor-pointer font-bold text-sm flex items-center justify-center gap-2">
+                                        <input type="radio" name="posPay" value="${m}" ${i===0?'checked':''} class="hidden"> <i data-lucide="${i===0?'banknote':'credit-card'}" class="w-4 h-4"></i> ${m}
+                                    </label>
+                                `).join('')}
+                            </div>
+                            <button onclick="app.core.posSubmit()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 transition shadow-xl disabled:opacity-50" ${!state.posCart.length?'disabled':''}>
+                                <i data-lucide="printer"></i> تأكيد وطباعة
+                            </button>
+                            <button onclick="app.state.posCart=[]; app.ui.admin.renderPos()" class="w-full text-rose-500 hover:bg-rose-50 py-3 rounded-xl text-sm font-bold mt-2 transition" ${!state.posCart.length?'disabled':''}>إفراغ التذكرة</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            const radios = document.querySelectorAll('input[name="posPay"]');
+            radios.forEach(r => r.addEventListener('change', (e) => {
+                radios.forEach(x => { x.parentElement.className = 'border border-slate-200 bg-white p-2 rounded-xl text-center cursor-pointer font-bold text-sm text-slate-500 hover:bg-slate-50 flex items-center justify-center gap-2'; });
+                e.target.parentElement.className = 'border border-brand-200 bg-brand-50 p-2 rounded-xl text-center cursor-pointer font-bold text-sm text-brand-700 flex items-center justify-center gap-2';
+            }));
+            lucide.createIcons();
+        };
+
+        app.core.posAdd = (id) => {
+            const p = state.products.find(x=>x.id===id);
+            const ex = state.posCart.find(x=>x.id===id);
+            if(ex) ex.qty++; else state.posCart.push({...p, qty:1, pid: id});
+            app.ui.admin.renderPos();
+        };
+        app.core.posQty = (idx, d) => {
+            state.posCart[idx].qty += d;
+            if(state.posCart[idx].qty <= 0) state.posCart.splice(idx,1);
+            app.ui.admin.renderPos();
+        };
+        app.core.posSubmit = async () => {
+            if(!state.posCart.length) return;
+            const sub = state.posCart.reduce((s,i)=>s+(i.price*i.qty),0);
+            const method = document.querySelector('input[name="posPay"]:checked').value;
+            
+            const order = {
+                id: `POS-${Math.floor(1000+Math.random()*9000)}`,
+                customerName: 'طلب محلي (Walk-in)', phone: '-', address: 'داخل المطعم',
+                branchId: state.activeBranch === 'all' ? (state.settings.branches[0] || 'الرئيسي') : state.activeBranch,
+                type: 'pickup', subtotal: sub, deliveryFee: 0, total: sub,
+                status: 'قيد التحضير', paymentMethod: method, createdAt: Date.now(),
+                items: state.posCart.map(i=>({name:i.name, qty:i.qty, price:i.price, pid: i.id})),
+                posUser: state.session.name, actionLogs: [{ status: 'تم الإدخال', ts: Date.now(), user: state.session.name }]
+            };
+            try {
+                await setDoc(doc(getCol('orders'), order.id), order);
+                app.utils.printInvoice(order); 
+                state.posCart = []; app.ui.admin.renderPos(); showToast('تم إرسال الطلب للمطبخ بنجاح');
+            } catch(e) { showToast('حدث خطأ أثناء حفظ الطلب', 'error'); }
+        };
+
+        app.ui.admin.renderOrders = () => {
+            const ords = app.core.getFilteredOrders();
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="list-ordered" class="w-5 h-5 text-brand-600"></i> سجل الطلبات الموحد</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-right">
+                            <thead class="bg-slate-50 border-b border-slate-100 text-slate-500 font-bold">
+                                <tr><th class="p-4">تاريخ ووقت</th><th class="p-4">رقم الطلب</th><th class="p-4">العميل</th><th class="p-4">النوع/الدفع</th><th class="p-4">المبلغ</th><th class="p-4">الحالة</th><th class="p-4 text-center">الإجراءات</th></tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${ords.map(o=>`
+                                    <tr class="hover:bg-slate-50 transition group">
+                                        <td class="p-4 text-xs text-slate-500 font-mono whitespace-nowrap">${formatDate(o.createdAt)}</td>
+                                        <td class="p-4 font-bold text-slate-800">#${o.id}</td>
+                                        <td class="p-4">
+                                            <div class="font-bold text-slate-800">${o.customerName}</div>
+                                            <div class="text-xs text-slate-400 mt-0.5" dir="ltr">${o.phone}</div>
+                                        </td>
+                                        <td class="p-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center gap-1 text-xs font-bold px-2 py-1 rounded bg-slate-100 text-slate-600 mb-1"><i data-lucide="${o.type==='delivery'?'bike':'store'}" class="w-3 h-3"></i> ${o.type==='delivery'?'توصيل':'استلام'}</span>
+                                            <div class="text-[10px] text-brand-600 font-bold ml-1">${o.paymentMethod || 'غير محدد'}</div>
+                                        </td>
+                                        <td class="p-4 font-black text-brand-600 text-lg whitespace-nowrap">${formatMoney(o.total)}</td>
+                                        <td class="p-4">
+                                            <span class="px-3 py-1.5 rounded-lg text-xs font-bold border whitespace-nowrap
+                                                ${o.status==='مكتمل'?'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                :o.status==='ملغي'?'bg-rose-50 text-rose-700 border-rose-200'
+                                                :o.status==='قيد التحضير'?'bg-amber-50 text-amber-700 border-amber-200'
+                                                :'bg-blue-50 text-blue-700 border-blue-200'}">
+                                                ${o.status}
+                                            </span>
+                                        </td>
+                                        <td class="p-4 text-center">
+                                            <div class="flex items-center justify-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition">
+                                                <select onchange="app.core.updateOrderStatus('${o.id}', this.value)" class="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white outline-none focus:border-brand-500 shadow-sm cursor-pointer font-bold text-slate-600">
+                                                    <option disabled selected>تغيير حالة</option>
+                                                    <option value="جديد">جديد</option>
+                                                    <option value="تم التأكيد">تم التأكيد</option>
+                                                    <option value="قيد التحضير">قيد التحضير</option>
+                                                    <option value="جاهز">جاهز للتسليم</option>
+                                                    <option value="في الطريق">في الطريق (توصيل)</option>
+                                                    <option value="مكتمل">مكتمل</option>
+                                                    <option value="ملغي">إلغاء الطلب</option>
+                                                </select>
+                                                <button onclick='app.utils.printInvoice(${JSON.stringify(o).replace(/'/g, "&apos;")})' class="bg-white border border-slate-200 p-1.5 rounded-lg hover:bg-slate-50 hover:text-brand-600 transition shadow-sm text-slate-400" title="طباعة الفاتورة"><i data-lucide="printer" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                `).join('') || '<tr><td colspan="7" class="text-center py-12 text-slate-400 font-bold">سجل الطلبات فارغ</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        app.core.updateOrderStatus = async (id, st) => {
+            const o = state.orders.find(x=>x.id===id);
+            if(!o) return;
+            try { 
+                const logs = o.actionLogs || [];
+                logs.push({ status: st, ts: Date.now(), user: state.session.name });
+                await updateDoc(doc(getCol('orders'), id), {status: st, actionLogs: logs}); 
+                showToast(`تم تغيير الحالة إلى: ${st}`);
+                if(st === 'مكتمل' && o.status !== 'مكتمل') app.core.deductInventory(o.items);
+            } catch(e) { showToast('خطأ في تحديث الحالة', 'error'); }
+        };
+
+        app.ui.admin.renderKitchen = () => {
+            const ords = app.core.getFilteredOrders().filter(o => ['جديد', 'تم التأكيد', 'قيد التحضير'].includes(o.status)).sort((a,b)=>a.createdAt-b.createdAt);
+            
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="mb-6 flex justify-between items-center bg-dark-900 text-white p-4 rounded-2xl shadow-lg border border-dark-800">
+                    <div class="flex items-center gap-3"><i data-lucide="chef-hat" class="w-6 h-6 text-brand-400"></i> <h2 class="font-bold text-lg">شاشة المطبخ (KDS)</h2></div>
+                    <div class="text-sm font-mono"><span class="bg-amber-500 text-black px-2 py-1 rounded font-bold">${ords.length}</span> طلبات نشطة</div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+                    ${ords.map(o => {
+                        const isPrep = o.status === 'قيد التحضير';
+                        const timeElapsed = Math.floor((Date.now() - o.createdAt) / 60000); 
+                        const isLate = timeElapsed > 20; 
+                        return `
+                        <div class="bg-white rounded-3xl shadow-lg border overflow-hidden flex flex-col ${isLate ? 'border-rose-400 shadow-rose-200' : isPrep ? 'border-amber-400 shadow-amber-200' : 'border-slate-200'}">
+                            <div class="p-4 ${isLate ? 'bg-rose-500 text-white' : isPrep ? 'bg-amber-500 text-black' : 'bg-slate-100 text-slate-800'} flex justify-between items-center">
+                                <span class="font-black text-xl">#${o.id.split('-')[1]}</span>
+                                <div class="text-xs font-bold px-2 py-1 rounded bg-black/10 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> ${timeElapsed} دقيقة</div>
+                            </div>
+                            <div class="p-4 flex-1 flex flex-col">
+                                <div class="text-xs font-bold text-slate-400 mb-3 pb-2 border-b border-slate-100 flex justify-between">
+                                    <span>${o.type==='delivery'?'توصيل':'استلام/محلي'}</span>
+                                    <span>${formatDate(o.createdAt).split(',')[1]}</span>
+                                </div>
+                                <div class="space-y-3 flex-1 overflow-y-auto max-h-64 pr-2">
+                                    ${o.items.map(i=>`
+                                        <div class="flex items-start gap-3">
+                                            <span class="bg-slate-900 text-white font-bold w-8 h-8 flex items-center justify-center rounded-lg shrink-0">${i.qty}x</span>
+                                            <div class="flex-1 text-sm font-bold text-slate-800 pt-1">
+                                                ${i.name}
+                                                ${i.addons?.length ? `<div class="text-[11px] text-slate-500 mt-1 font-normal">+ ${i.addons.map(a=>a.name).join(', ')}</div>`:''}
+                                                ${i.notes ? `<div class="text-xs text-rose-600 mt-1 bg-rose-50 p-1.5 rounded border border-rose-100 font-normal">ملاحظة: ${i.notes}</div>`:''}
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <div class="mt-4 pt-4 border-t border-slate-100">
+                                    ${!isPrep ? 
+                                        `<button onclick="app.core.updateOrderStatus('${o.id}', 'قيد التحضير')" class="w-full bg-amber-500 hover:bg-amber-400 text-black py-3.5 rounded-xl font-bold transition shadow-lg text-lg flex justify-center items-center gap-2"><i data-lucide="play-circle"></i> بدء التحضير</button>` :
+                                        `<button onclick="app.core.updateOrderStatus('${o.id}', 'جاهز')" class="w-full bg-emerald-500 hover:bg-emerald-400 text-white py-3.5 rounded-xl font-bold transition shadow-lg shadow-emerald-500/30 text-lg flex justify-center items-center gap-2"><i data-lucide="check-circle-2"></i> جاهز للتسليم</button>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    `}).join('')}
+                    ${!ords.length ? '<div class="col-span-full flex flex-col items-center justify-center py-24 text-slate-400"><div class="bg-slate-100 p-6 rounded-full mb-4"><i data-lucide="check" class="w-12 h-12"></i></div><p class="font-bold text-lg">المطبخ خالي، لا توجد طلبات معلقة!</p></div>' : ''}
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.renderDelivery = () => {
+            const ords = app.core.getFilteredOrders().filter(o => o.type === 'delivery' && ['جاهز', 'في الطريق'].includes(o.status)).sort((a,b)=>a.createdAt-b.createdAt);
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="mb-6 bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="bike" class="w-5 h-5 text-brand-600"></i> شاشة التوصيل (المناديب)</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    ${ords.map(o => `
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col">
+                            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                                <span class="font-black text-xl text-slate-800">#${o.id.split('-')[1]}</span>
+                                <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-lg text-xs font-bold border border-blue-200">${o.status}</span>
+                            </div>
+                            <div class="space-y-3 mb-6 flex-1">
+                                <div class="flex gap-3"><i data-lucide="user" class="w-4 h-4 text-slate-400 shrink-0 mt-0.5"></i> <div class="text-sm font-bold">${o.customerName}</div></div>
+                                <div class="flex gap-3"><i data-lucide="phone" class="w-4 h-4 text-slate-400 shrink-0 mt-0.5"></i> <a href="tel:${o.phone}" class="text-sm font-bold text-brand-600 hover:underline" dir="ltr">${o.phone}</a></div>
+                                <div class="flex gap-3"><i data-lucide="map-pin" class="w-4 h-4 text-rose-400 shrink-0 mt-0.5"></i> <div class="text-sm text-slate-600 leading-relaxed">${o.address}</div></div>
+                                <div class="flex gap-3"><i data-lucide="banknote" class="w-4 h-4 text-emerald-500 shrink-0 mt-0.5"></i> <div class="text-sm font-black text-emerald-600">تحصيل: ${formatMoney(o.total)} (${o.paymentMethod||''})</div></div>
+                            </div>
+                            ${o.status === 'جاهز' ? 
+                                `<button onclick="app.core.updateOrderStatus('${o.id}', 'في الطريق')" class="w-full bg-brand-600 text-white py-3 rounded-xl font-bold shadow-lg">خروج للتوصيل</button>` :
+                                `<button onclick="app.core.updateOrderStatus('${o.id}', 'مكتمل')" class="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold shadow-lg">تأكيد التسليم</button>`
+                            }
+                        </div>
+                    `).join('') || '<div class="col-span-full text-center py-20 text-slate-500 font-bold">لا توجد طلبات توصيل جاهزة حالياً.</div>'}
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.renderInventory = () => {
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2"><i data-lucide="package" class="w-5 h-5 text-brand-600"></i> إدارة المخزون والمواد الخام</h3>
+                        <p class="text-xs text-slate-500 mt-1">يتم خصم الكميات تلقائياً عند اكتمال الطلبات (بناءً على المعادلة).</p>
+                    </div>
+                    <button onclick="app.ui.admin.invModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition w-full sm:w-auto"><i data-lucide="plus"></i> إضافة مادة</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                    ${state.inventory.map(i => {
+                        const isLow = i.qty <= i.threshold;
+                        return `
+                        <div class="bg-white p-5 rounded-2xl border ${isLow ? 'border-rose-300 shadow-sm shadow-rose-100' : 'border-slate-100 shadow-sm'} relative overflow-hidden group">
+                            ${isLow ? '<div class="absolute top-0 right-0 w-1.5 h-full bg-rose-500"></div>' : ''}
+                            <div class="flex justify-between items-start mb-4">
+                                <div><div class="font-bold text-slate-800 text-lg">${i.name}</div><div class="text-xs text-slate-500 mt-1 font-mono">الوحدة: ${i.unit}</div></div>
+                                <div class="w-10 h-10 rounded-full ${isLow ? 'bg-rose-50 text-rose-500' : 'bg-slate-50 text-slate-400'} flex items-center justify-center"><i data-lucide="${isLow?'alert-triangle':'box'}" class="w-5 h-5"></i></div>
+                            </div>
+                            <div class="flex items-end justify-between border-t border-slate-50 pt-4 mt-auto">
+                                <div><div class="text-[10px] text-slate-400 font-bold uppercase mb-1">الرصيد المتاح</div><div class="text-3xl font-black ${isLow ? 'text-rose-600' : 'text-slate-700'}">${i.qty.toFixed(2)}</div></div>
+                                <button onclick="app.core.delInv('${i.id}')" class="text-xs text-rose-500 hover:bg-rose-50 px-2 py-1 rounded transition opacity-0 group-hover:opacity-100 md:opacity-0 md:group-hover:opacity-100 opacity-100"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                    `}).join('') || '<div class="col-span-full text-center py-20 text-slate-400 font-bold">المخزون فارغ. أضف مواد للبدء.</div>'}
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.invModal = () => {
+            const m = document.getElementById('admin-modal');
+            m.innerHTML = `
+                <div class="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center"><h3 class="font-bold text-slate-800 text-lg">إضافة / تعديل مادة</h3><button onclick="document.getElementById('admin-modal-overlay').classList.add('hidden')"><i data-lucide="x"></i></button></div>
+                <form onsubmit="app.core.saveInv(event)" class="p-6 space-y-5">
+                    <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">اسم المادة</label><input required id="inv-n" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition"></div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">وحدة القياس</label><input required id="inv-u" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition"></div>
+                        <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">الرصيد</label><input required type="number" step="0.01" id="inv-q" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition" dir="ltr"></div>
+                    </div>
+                    <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">حد التنبيه</label><input required type="number" step="0.01" id="inv-t" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition" dir="ltr"></div>
+                    <button type="submit" class="w-full bg-brand-600 text-white py-4 rounded-xl font-bold text-lg shadow-xl mt-4">حفظ</button>
+                </form>
+            `;
+            document.getElementById('admin-modal-overlay').classList.remove('hidden'); setTimeout(()=>document.getElementById('admin-modal-overlay').classList.remove('opacity-0'),10);
+            lucide.createIcons({root:m});
+        };
+
+        app.core.saveInv = async (e) => {
+            e.preventDefault();
+            const d = { name: document.getElementById('inv-n').value, unit: document.getElementById('inv-u').value, qty: parseFloat(document.getElementById('inv-q').value), threshold: parseFloat(document.getElementById('inv-t').value) };
+            await setDoc(doc(getCol('inventory')), d);
+            document.getElementById('admin-modal-overlay').classList.add('hidden'); showToast('تم حفظ الرصيد بنجاح');
+        };
+        app.core.delInv = (id) => { 
+            app.utils.confirm('تأكيد الحذف نهائياً؟', async () => { await deleteDoc(doc(getCol('inventory'), id)); showToast('تم الحذف', 'info'); });
+        };
+        app.core.deductInventory = async (items) => {
+            try {
+                for(let item of items) {
+                    const p = state.products.find(x=>x.id===item.pid);
+                    if(p && p.ingredients && Array.isArray(p.ingredients)) {
+                        for(let ing of p.ingredients) {
+                            const invItem = state.inventory.find(i=>i.id===ing.invId);
+                            if(invItem) await updateDoc(doc(getCol('inventory'), invItem.id), {qty: invItem.qty - (ing.amount * item.qty)});
+                        }
+                    }
+                }
+            } catch(e) {}
+        };
+
+        app.ui.admin.renderReports = () => {
+            const ords = app.core.getFilteredOrders();
+            const comp = ords.filter(o=>o.status==='مكتمل');
+            const today = new Date().setHours(0,0,0,0);
+            const dSales = comp.filter(o=>o.createdAt >= today).reduce((s,o)=>s+o.total,0);
+            const firstDayMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+            const mSales = comp.filter(o=>o.createdAt >= firstDayMonth).reduce((s,o)=>s+o.total,0);
+
+            let itemsCount = {};
+            comp.forEach(o => o.items.forEach(i => { itemsCount[i.name] = (itemsCount[i.name] || 0) + i.qty; }));
+            const popItems = Object.entries(itemsCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+            const perf = comp.filter(o=>o.posUser).reduce((acc,o)=>{acc[o.posUser]=(acc[o.posUser]||0)+o.total; return acc;},{});
+
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-100 no-print">
+                    <div><h3 class="font-bold text-slate-800 text-lg flex items-center gap-2"><i data-lucide="file-bar-chart-2" class="w-5 h-5 text-brand-600"></i> التقارير والتحليلات</h3></div>
+                    <button onclick="app.utils.printElement('print-area', 'تقرير المبيعات - ${formatDate(Date.now()).split(',')[0]}')" class="bg-brand-600 hover:bg-brand-500 text-white px-6 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-brand-600/30 w-full sm:w-auto"><i data-lucide="printer"></i> تصدير وطباعة (PDF)</button>
+                </div>
+                <div id="report-container" class="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 sm:p-8 print-content overflow-hidden">
+                    <div class="text-center border-b pb-6 mb-8 hidden print:block">
+                        <h1 class="text-3xl font-bold font-serif mb-2">${state.settings.storeName}</h1>
+                        <h2 class="text-lg font-bold text-slate-600">تقرير المبيعات والآداء</h2>
+                        <p class="text-sm text-slate-500 mt-2">تاريخ الإصدار: ${formatDate(Date.now())}</p>
+                    </div>
+                    <h4 class="font-bold text-lg mb-4 text-slate-800">الملخص المالي</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                        <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200"><div class="text-xs sm:text-sm text-slate-500 mb-2 font-bold">مبيعات اليوم</div><div class="text-xl sm:text-2xl font-black text-brand-600">${formatMoney(dSales)}</div></div>
+                        <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200"><div class="text-xs sm:text-sm text-slate-500 mb-2 font-bold">مبيعات الشهر الحالي</div><div class="text-xl sm:text-2xl font-black text-brand-600">${formatMoney(mSales)}</div></div>
+                        <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200"><div class="text-xs sm:text-sm text-slate-500 mb-2 font-bold">إجمالي الطلبات (مكتملة)</div><div class="text-xl sm:text-2xl font-black text-slate-800">${comp.length} طلب</div></div>
+                        <div class="bg-slate-50 p-4 sm:p-5 rounded-2xl border border-slate-200"><div class="text-xs sm:text-sm text-slate-500 mb-2 font-bold">نسبة إلغاء الطلبات</div><div class="text-xl sm:text-2xl font-black text-rose-600">${ords.length ? Math.round((ords.filter(o=>o.status==='ملغي').length / ords.length)*100) : 0}%</div></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="overflow-x-auto">
+                            <h4 class="font-bold text-lg mb-4 text-slate-800 flex items-center gap-2"><i data-lucide="trending-up" class="w-5 h-5 text-emerald-500"></i> الأكثر مبيعاً</h4>
+                            <table class="w-full text-sm text-right border-collapse">
+                                <thead><tr class="bg-slate-100 text-slate-600"><th class="p-3 border-b border-slate-200 rounded-r-lg">اسم الصنف</th><th class="p-3 border-b border-slate-200 rounded-l-lg">الكمية</th></tr></thead>
+                                <tbody>${popItems.map((p,i)=>`<tr class="border-b border-slate-50"><td class="p-3 font-bold text-slate-700">${i+1}. ${p[0]}</td><td class="p-3 font-black text-brand-600">${p[1]}</td></tr>`).join('') || '<tr><td colspan="2" class="p-4 text-center text-slate-400">لا بيانات</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <h4 class="font-bold text-lg mb-4 text-slate-800 flex items-center gap-2"><i data-lucide="award" class="w-5 h-5 text-amber-500"></i> أداء الموظفين</h4>
+                            <table class="w-full text-sm text-right border-collapse">
+                                <thead><tr class="bg-slate-100 text-slate-600"><th class="p-3 border-b border-slate-200 rounded-r-lg">الموظف</th><th class="p-3 border-b border-slate-200 rounded-l-lg">المبيعات</th></tr></thead>
+                                <tbody>${Object.entries(perf).map(u=>`<tr class="border-b border-slate-50"><td class="p-3 font-bold text-slate-700">${u[0]}</td><td class="p-3 font-black text-emerald-600">${formatMoney(u[1])}</td></tr>`).join('') || '<tr><td colspan="2" class="p-4 text-center text-slate-400">لا بيانات</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('print-area').innerHTML = document.getElementById('report-container').innerHTML;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.renderMenu = () => {
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-brand-600"></i> إدارة المنيو والأسعار</h3>
+                        <p class="text-xs text-slate-500 mt-1">تحكم كامل في الأصناف المعروضة للزبائن.</p>
+                    </div>
+                    <button onclick="app.ui.admin.prodModal()" class="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition w-full sm:w-auto"><i data-lucide="plus"></i> إضافة صنف جديد</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    ${state.products.map(p => `
+                        <div class="bg-white p-4 rounded-2xl border flex flex-col transition relative group ${!p.isAvailable ? 'border-slate-200 opacity-60 bg-slate-50' : 'border-slate-100 shadow-sm'}">
+                            <div class="h-32 bg-slate-100 rounded-xl mb-4 relative overflow-hidden flex items-center justify-center">
+                                ${p.imageUrl ? `<img src="${p.imageUrl}" class="w-full h-full object-cover">` : `<i data-lucide="utensils" class="w-8 h-8 text-slate-300"></i>`}
+                                <div class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3 backdrop-blur-sm md:opacity-0 md:group-hover:opacity-100 opacity-100">
+                                    <button onclick="app.ui.admin.prodModal('${p.id}')" class="bg-white p-2.5 rounded-lg text-slate-800 hover:text-brand-600 transition shadow-lg"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                                    <button onclick="app.core.delProd('${p.id}')" class="bg-white p-2.5 rounded-lg text-slate-800 hover:text-rose-600 transition shadow-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                </div>
+                            </div>
+                            <div class="font-bold text-slate-800 line-clamp-1 mb-1">${p.name}</div>
+                            <div class="text-brand-600 text-lg font-black mb-2">${formatMoney(p.price)}</div>
+                            <div class="flex gap-1 mb-3">
+                                <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded font-bold text-slate-500">${p.category}</span>
+                            </div>
+                            <div class="flex justify-between items-center mt-auto border-t border-slate-50 pt-3">
+                                <button onclick="app.core.toggleAvail('${p.id}', ${p.isAvailable})" class="text-xs font-bold px-3 py-1.5 rounded-lg transition ${p.isAvailable?'bg-emerald-50 text-emerald-600':'bg-slate-200 text-slate-500'}">${p.isAvailable?'متاح':'مخفي'}</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.prodModal = (id = null) => {
+             const m = document.getElementById('admin-modal');
+             const p = id ? state.products.find(x=>x.id===id) : { name:'', price:'', category:'الكل', imageUrl:'', description:'', addons:[], isAvailable:true, isOffer:false, isPopular:false };
+             state.tempAddons = p.addons ? JSON.parse(JSON.stringify(p.addons)) : [];
+
+             m.innerHTML = `
+                <div class="p-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center"><h3 class="font-bold text-slate-800 text-lg">${id?'تعديل الصنف':'صنف جديد'}</h3><button type="button" onclick="document.getElementById('admin-modal-overlay').classList.add('hidden')" class="p-2 bg-white rounded-lg shadow-sm text-slate-500 hover:text-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+                <form onsubmit="app.core.saveProd(event, '${id||''}')" class="p-6 space-y-4 overflow-y-auto max-h-[70vh] bg-white">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="md:col-span-2"><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">اسم الصنف <span class="text-rose-500">*</span></label><input required id="p-n" value="${p.name}" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition focus:border-brand-500"></div>
+                        <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">السعر <span class="text-rose-500">*</span></label><input required type="number" step="0.25" id="p-p" value="${p.price}" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition focus:border-brand-500"></div>
+                        <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">القسم</label><input id="p-c" value="${p.category}" list="c-list" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition focus:border-brand-500"><datalist id="c-list">${state.categories.filter(c=>c!=='الكل').map(c=>`<option value="${c}">`).join('')}</datalist></div>
+                    </div>
+                    
+                    <!-- رفع الصورة -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-1 ml-1">صورة الصنف (اختياري)</label>
+                        <input type="file" id="p-img-file" accept="image/*" onchange="app.utils.handleImageUpload(event)" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-2.5 rounded-xl text-sm outline-none transition focus:border-brand-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                        <input type="hidden" id="p-img-base64" value="${p.imageUrl||''}">
+                        <img id="p-img-preview" src="${p.imageUrl||''}" class="w-24 h-24 mt-3 object-cover rounded-xl shadow-sm border border-slate-200 ${p.imageUrl?'':'hidden'}">
+                    </div>
+
+                    <div><label class="block text-xs font-bold text-slate-500 mb-1 ml-1">الوصف التفصيلي</label><textarea id="p-desc" class="w-full border border-slate-200 bg-slate-50 focus:bg-white p-3.5 rounded-xl text-sm outline-none transition focus:border-brand-500 h-20 resize-none">${p.description||''}</textarea></div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border border-brand-100 bg-brand-50/30 p-4 rounded-xl">
+                        <label class="flex items-center gap-2 cursor-pointer font-bold text-sm text-slate-700"><input type="checkbox" id="p-off" ${p.isOffer?'checked':''} class="w-4 h-4 text-rose-500 rounded focus:ring-rose-500"> عرض مميز</label>
+                        <label class="flex items-center gap-2 cursor-pointer font-bold text-sm text-slate-700"><input type="checkbox" id="p-pop" ${p.isPopular?'checked':''} class="w-4 h-4 text-amber-500 rounded focus:ring-amber-500"> أكثر طلباً</label>
+                    </div>
+
+                    <div class="border border-slate-200 p-4 rounded-xl overflow-x-hidden">
+                        <div class="flex justify-between items-center mb-3"><h4 class="font-bold text-sm text-slate-800">إضافات الخيارات</h4><button type="button" onclick="app.state.tempAddons.push({name:'',price:0}); app.ui.admin.renderAddonInputs();" class="text-xs bg-slate-900 text-white px-3 py-1.5 rounded-lg font-bold shadow-sm">+ إضافة</button></div>
+                        <div id="addon-inputs-container" class="space-y-2"></div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white py-4 rounded-xl font-bold text-lg shadow-xl shadow-brand-600/30 transition mt-4">حفظ بيانات الصنف</button>
+                </form>
+            `;
+             document.getElementById('admin-modal-overlay').classList.remove('hidden'); setTimeout(()=>document.getElementById('admin-modal-overlay').classList.remove('opacity-0'),10);
+             app.ui.admin.renderAddonInputs();
+             lucide.createIcons({root:m});
+        };
+
+        app.ui.admin.renderAddonInputs = () => {
+            document.getElementById('addon-inputs-container').innerHTML = state.tempAddons.map((a,i)=>`
+                <div class="flex flex-col sm:flex-row gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <input value="${a.name}" onchange="app.state.tempAddons[${i}].name=this.value" placeholder="اسم الإضافة" class="flex-1 border border-slate-200 p-2 rounded-lg text-sm outline-none focus:border-brand-500">
+                    <div class="flex gap-2">
+                        <input type="number" step="0.25" value="${a.price}" onchange="app.state.tempAddons[${i}].price=parseFloat(this.value)" placeholder="السعر" class="w-full sm:w-24 border border-slate-200 p-2 rounded-lg text-sm outline-none focus:border-brand-500">
+                        <button type="button" onclick="app.state.tempAddons.splice(${i},1); app.ui.admin.renderAddonInputs()" class="bg-rose-50 text-rose-500 p-2 rounded-lg hover:bg-rose-100 shrink-0"><i data-lucide="x" class="w-4 h-4 mt-1"></i></button>
+                    </div>
+                </div>
+            `).join('') || '<div class="text-xs text-slate-400 text-center py-2">لا توجد إضافات.</div>';
+            lucide.createIcons({root:document.getElementById('addon-inputs-container')});
+        };
+
+        app.core.saveProd = async (e, id) => { 
+            e.preventDefault(); 
+            const d = { 
+                name:document.getElementById('p-n').value, 
+                price:parseFloat(document.getElementById('p-p').value), 
+                category:document.getElementById('p-c').value||'الكل', 
+                imageUrl:document.getElementById('p-img-base64').value, // Use Base64
+                description:document.getElementById('p-desc').value, 
+                isOffer:document.getElementById('p-off').checked, 
+                isPopular:document.getElementById('p-pop').checked, 
+                addons:state.tempAddons.filter(a=>a.name.trim()!==''), 
+                isAvailable: id ? state.products.find(x=>x.id===id).isAvailable : true 
+            };
+            if(id) await updateDoc(doc(getCol('products'), id), d);
+            else await setDoc(doc(getCol('products')), d);
+            document.getElementById('admin-modal-overlay').classList.add('hidden'); showToast('تم الحفظ بنجاح');
+        };
+        app.core.toggleAvail = async (id, st) => await updateDoc(doc(getCol('products'), id), {isAvailable:!st});
+        app.core.delProd = (id) => { 
+            app.utils.confirm('هل أنت متأكد من حذف هذا الصنف نهائياً؟', async () => { await deleteDoc(doc(getCol('products'), id)); showToast('تم حذف الصنف بنجاح', 'info'); });
+        };
+
+        app.ui.admin.renderUsers = () => {
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="mb-6 flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800 flex items-center gap-2"><i data-lucide="users" class="w-5 h-5 text-brand-600"></i> الصلاحيات والموظفين</h3>
+                        <p class="text-xs text-slate-500 mt-1">إدارة حسابات الدخول وتعديلها (يدعم تعديل جميع الحسابات).</p>
+                    </div>
+                    <button onclick="app.ui.admin.userModal()" class="w-full sm:w-auto bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold flex justify-center items-center gap-2 shadow-md hover:bg-slate-800"><i data-lucide="user-plus" class="w-4 h-4"></i> إضافة موظف</button>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden overflow-x-auto">
+                    <table class="w-full text-sm text-right">
+                        <thead class="bg-slate-50 border-b border-slate-200">
+                            <tr><th class="p-4 whitespace-nowrap">الموظف</th><th class="p-4 whitespace-nowrap">البريد (للدخول)</th><th class="p-4 whitespace-nowrap">كلمة المرور</th><th class="p-4 whitespace-nowrap">الدور</th><th class="p-4 whitespace-nowrap">الفرع</th><th class="p-4 text-center whitespace-nowrap">إجراء</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                        ${state.users.map(u=>`
+                            <tr class="hover:bg-slate-50 transition group">
+                                <td class="p-4 font-bold flex items-center gap-3 whitespace-nowrap"><div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 flex items-center justify-center text-xs shadow-sm">${u.name.substring(0,2)}</div> <span>${u.name}</span></td>
+                                <td class="p-4 text-slate-600" dir="ltr">${u.email}</td>
+                                <td class="p-4 font-mono text-slate-400 text-xs">${u.password}</td>
+                                <td class="p-4 whitespace-nowrap"><span class="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold border border-slate-200">${u.role.replace('_',' ')}</span></td>
+                                <td class="p-4 text-slate-600 whitespace-nowrap">${u.branch}</td>
+                                <td class="p-4 text-center flex justify-center gap-2">
+                                    <button onclick="app.ui.admin.userModal('${u.id}')" class="text-blue-500 bg-blue-50 p-2 rounded-lg hover:bg-blue-100 transition shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100"><i data-lucide="edit" class="w-4 h-4"></i></button>
+                                    <button onclick="app.core.delUser('${u.id}')" class="text-rose-500 bg-rose-50 p-2 rounded-lg hover:bg-rose-100 transition shadow-sm opacity-100 md:opacity-0 md:group-hover:opacity-100"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+            lucide.createIcons();
+        };
+
+        app.ui.admin.userModal = (id = null) => {
+             const m = document.getElementById('admin-modal');
+             const u = id ? state.users.find(x=>x.id===id) : { name:'', email:'', password:'', role:'branch_manager', branch:state.settings.branches[0] };
+             
+             m.innerHTML = `
+                <div class="p-5 border-b bg-slate-50 flex justify-between items-center"><h3 class="font-bold text-lg">${id ? 'تعديل موظف' : 'إضافة موظف'}</h3><button type="button" onclick="document.getElementById('admin-modal-overlay').classList.add('hidden')" class="p-2 bg-white rounded-lg shadow-sm text-slate-500 hover:text-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+                <form onsubmit="app.core.saveUser(event, '${id||''}')" class="p-6 space-y-4">
+                    <input required id="u-n" value="${u.name}" placeholder="اسم الموظف المكتمل" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:border-brand-500 focus:bg-white transition">
+                    <input required type="email" id="u-e" value="${u.email}" placeholder="البريد الإلكتروني" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:border-brand-500 focus:bg-white transition" dir="ltr">
+                    <input required id="u-p" value="${u.password}" placeholder="كلمة المرور (يجب حفظها لإعطائها للموظف)" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:border-brand-500 focus:bg-white transition" dir="ltr">
+                    <select id="u-r" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:border-brand-500 focus:bg-white transition cursor-pointer">
+                        <option value="super_admin" ${u.role==='super_admin'?'selected':''}>مدير عام (Super Admin)</option>
+                        <option value="branch_manager" ${u.role==='branch_manager'?'selected':''}>مدير فرع</option>
+                        <option value="cashier" ${u.role==='cashier'?'selected':''}>كاشير (نقطة بيع)</option>
+                        <option value="kitchen" ${u.role==='kitchen'?'selected':''}>شيف (مطبخ KDS)</option>
+                        <option value="delivery" ${u.role==='delivery'?'selected':''}>مندوب توصيل</option>
+                    </select>
+                    <select id="u-b" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:border-brand-500 focus:bg-white transition cursor-pointer">
+                        <option value="all" ${u.branch==='all'?'selected':''}>كافة الفروع</option>
+                        ${state.settings.branches.map(b=>`<option value="${b}" ${u.branch===b?'selected':''}>${b}</option>`).join('')}
+                    </select>
+                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 transition text-white py-4 rounded-xl font-bold text-lg shadow-xl shadow-brand-500/20 mt-4">${id ? 'حفظ التعديلات' : 'إنشاء الحساب'}</button>
+                </form>`;
+             document.getElementById('admin-modal-overlay').classList.remove('hidden'); setTimeout(()=>document.getElementById('admin-modal-overlay').classList.remove('opacity-0'),10);
+             lucide.createIcons({root:m});
+        };
+
+        app.core.saveUser = async (e, id) => { 
+            e.preventDefault(); 
+            const data = {
+                name: document.getElementById('u-n').value, 
+                email: document.getElementById('u-e').value, 
+                password: document.getElementById('u-p').value, 
+                role: document.getElementById('u-r').value, 
+                branch: document.getElementById('u-b').value
+            };
+            
+            if(id) {
+                await updateDoc(doc(getCol('users'), id), data);
+                showToast('تم تعديل بيانات الموظف بنجاح');
+            } else {
+                const newId = app.utils.generateId();
+                await setDoc(doc(getCol('users'), newId), data); 
+                showToast('تم إنشاء الحساب بنجاح');
+            }
+            document.getElementById('admin-modal-overlay').classList.add('hidden'); 
+        };
+
+        app.core.delUser = (id) => { 
+            app.utils.confirm('هل أنت متأكد من حذف الحساب نهائياً؟', async () => {
+                await deleteDoc(doc(getCol('users'), id)); 
+                showToast('تم الحذف', 'info');
+            });
+        };
+
+        app.ui.admin.renderSettings = () => {
+            document.getElementById('admin-content-area').innerHTML = `
+                <div class="bg-white p-6 sm:p-8 rounded-3xl border border-slate-100 max-w-3xl shadow-sm mx-auto lg:mx-0">
+                    <h3 class="font-bold text-2xl mb-8 border-b border-slate-100 pb-4 text-slate-800 flex items-center gap-3"><i data-lucide="settings" class="w-6 h-6 text-brand-600"></i> الإعدادات العامة للنظام</h3>
+                    <form onsubmit="app.core.saveSettings(event)" class="space-y-6">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">اسم المطعم / العلامة التجارية</label>
+                                <input required id="s-n" value="${state.settings.storeName}" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">رقم الواتساب لاستقبال الطلبات</label>
+                                <input id="s-wa" value="${state.settings.whatsappNumber||''}" placeholder="مثال: 2189XXXXXXXX" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition shadow-sm" dir="ltr">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">نبذة عن المطعم (تظهر للزبائن في الواجهة)</label>
+                            <textarea id="s-desc" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition shadow-sm resize-none h-24">${state.settings.storeDescription||''}</textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">رسوم التوصيل الافتراضية (د.ل)</label>
+                                <input required type="number" step="0.5" id="s-f" value="${state.settings.deliveryFee}" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition shadow-sm">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-slate-700 mb-2">طرق الدفع للزبائن (مفصولة بفاصلة ,)</label>
+                                <input required id="s-pay" value="${(state.settings.paymentMethods||[]).join(', ')}" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition font-mono text-sm text-brand-600 shadow-sm leading-relaxed">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">الفروع المسجلة (مفصولة بفاصلة ,)</label>
+                            <input required id="s-b" value="${(state.settings.branches||[]).join(', ')}" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition font-mono text-sm text-brand-600 shadow-sm leading-relaxed" dir="rtl">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-slate-700 mb-2">رسالة تأكيد الطلب للزبون (تظهر كإشعار)</label>
+                            <input required id="s-msg" value="${state.settings.checkoutMessage||''}" class="w-full border border-slate-200 p-3.5 rounded-xl bg-slate-50 outline-none focus:bg-white focus:border-brand-500 transition shadow-sm">
+                        </div>
+
+                        <label class="flex items-start sm:items-center gap-3 p-4 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer transition hover:bg-white hover:border-brand-300">
+                            <input type="checkbox" id="s-op" ${state.settings.isOpen?'checked':''} class="w-5 h-5 mt-0.5 sm:mt-0 text-brand-600 rounded focus:ring-brand-500">
+                            <div><div class="font-bold text-slate-800">حالة المطعم (مفتوح/مغلق)</div><div class="text-xs text-slate-500 mt-1">إيقاف هذا الخيار يعطل استقبال الطلبات من واجهة العملاء بشكل فوري.</div></div>
+                        </label>
+
+                        <button type="submit" class="bg-brand-600 hover:bg-brand-500 text-white px-8 py-4 rounded-xl font-bold text-lg shadow-xl shadow-brand-500/30 w-full transition flex items-center justify-center gap-2">
+                            <i data-lucide="save"></i> حفظ الإعدادات وتطبيقها
+                        </button>
+                    </form>
+                </div>`;
+            lucide.createIcons();
+        };
+
+        app.core.saveSettings = async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button'); 
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> جاري الحفظ...';
+            lucide.createIcons({root:btn});
+            
+            const d = { 
+                storeName: document.getElementById('s-n').value, 
+                storeDescription: document.getElementById('s-desc').value,
+                whatsappNumber: document.getElementById('s-wa').value,
+                deliveryFee: parseFloat(document.getElementById('s-f').value), 
+                isOpen: document.getElementById('s-op').checked, 
+                branches: document.getElementById('s-b').value.split(',').map(x=>x.trim()),
+                paymentMethods: document.getElementById('s-pay').value.split(',').map(x=>x.trim()),
+                checkoutMessage: document.getElementById('s-msg').value
+            };
+
+            await setDoc(doc(getCol('settings'), 'main'), {...state.settings, ...d}); 
+            
+            showToast('تم تحديث الإعدادات بنجاح'); 
+            btn.innerHTML = originalHTML;
+            lucide.createIcons({root:btn});
+        };
+
+        // --- INIT ---
+        lucide.createIcons();
+        window.app.auth.init();
+
+    </script>
+</body>
+</html>
